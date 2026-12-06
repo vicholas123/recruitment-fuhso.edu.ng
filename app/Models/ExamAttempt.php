@@ -91,6 +91,19 @@ class ExamAttempt extends Model
     }
 
     /**
+     * @return HasMany<AttemptRecording, $this>
+     */
+    public function recordings(): HasMany
+    {
+        return $this->hasMany(AttemptRecording::class)->orderBy('recorded_at');
+    }
+
+    public function hasCompletedRoomScan(): bool
+    {
+        return $this->snapshots()->where('kind', 'room_scan')->distinct()->count('label') >= count(AttemptSnapshot::ROOM_SCAN_STEPS);
+    }
+
+    /**
      * @return HasMany<AttemptEvent, $this>
      */
     public function events(): HasMany

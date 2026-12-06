@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\AttemptStatus;
 use App\Models\AttemptEvent;
+use App\Models\AttemptSnapshot;
 use App\Models\ExamAttempt;
 use App\Services\CbtService;
 use Illuminate\Http\JsonResponse;
@@ -11,6 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -58,6 +60,10 @@ class CbtController extends Controller
 
         if ($attempt->status === AttemptStatus::Invited && ! $attempt->exam->isAvailableNow()) {
             return back()->withErrors(['application_number' => 'This test is not open at the moment. Check the date and time in your invitation.']);
+        }
+
+        if ($attempt->status === AttemptStatus::Invited && $attempt->exam->require_camera && ! $attempt->hasCompletedRoomScan()) {
+            return back()->withErrors(['application_number' => 'Complete the room scan before you start.']);
         }
 
         $deviceToken = $request->cookie($this->deviceCookieName($attempt)) ?: Str::random(40);
@@ -139,6 +145,76 @@ class CbtController extends Controller
         return response()->json(['saved' => true, 'seconds_left' => $attempt->secondsLeft()]);
     }
 
+    public function roomScan(Request $request, string $token): JsonResponse
+    {
+        $attempt = $this->attempt($token);
+
+        if (! $attempt->exam->require_camera) {
+            return response()->json(['saved' => false, 'reason' => 'not_enabled'], 404);
+        }
+
+        if ($attempt->status !== AttemptStatus::Invited || ! $attempt->exam->isAvailableNow()) {
+            return response()->json(['saved' => false, 'reason' => 'not_available'], 409);
+        }
+
+        $data = $request->validate([
+            'step' => ['required', Rule::in(array_keys(AttemptSnapshot::ROOM_SCAN_STEPS))],
+            'image' => ['required', 'file', 'mimes:jpg,jpeg', 'max:600'],
+            'face_count' => ['nullable', 'integer', 'min:0', 'max:20'],
+        ]);
+
+        $previous = $attempt->snapshots()->where('kind', 'room_scan')->where('label', $data['step'])->get();
+        Storage::delete($previous->pluck('path')->all());
+        AttemptSnapshot::whereKey($previous->modelKeys())->delete();
+
+        $attempt->snapshots()->create([
+            'kind' => 'room_scan',
+            'label' => $data['step'],
+            'path' => $request->file('image')->store('proctoring/'.$attempt->exam_id.'/'.$attempt->id),
+            'face_count' => $data['face_count'] ?? null,
+            'taken_at' => now(),
+        ]);
+
+        return response()->json(['saved' => true, 'complete' => $attempt->hasCompletedRoomScan()]);
+    }
+
+    public function recording(Request $request, string $token): JsonResponse
+    {
+        $attempt = $this->attempt($token);
+
+        if ($response = $this->refuseProctoringRequest($request, $attempt, $attempt->exam->monitor_noise)) {
+            return $response;
+        }
+
+        $data = $request->validate([
+            'audio' => ['required', 'file', 'mimetypes:audio/webm,video/webm,audio/ogg,audio/mp4,audio/x-m4a', 'max:600'],
+            'duration' => ['required', 'integer', 'min:1', 'max:20'],
+        ]);
+
+        $recordings = $attempt->recordings()->reorder();
+
+        if ($recordings->count() >= config('recruitment.proctoring.max_clips_per_attempt')) {
+            return response()->json(['saved' => false, 'reason' => 'limit'], 429);
+        }
+
+        $latest = $attempt->recordings()->reorder()->latest('recorded_at')->value('recorded_at');
+
+        if ($latest && now()->diffInSeconds($latest, true) < 20) {
+            return response()->json(['saved' => false, 'reason' => 'too_soon'], 429);
+        }
+
+        $file = $request->file('audio');
+
+        $attempt->recordings()->create([
+            'path' => $file->storeAs('proctoring/'.$attempt->exam_id.'/'.$attempt->id, Str::random(40).'.'.($file->getMimeType() === 'audio/mp4' ? 'm4a' : 'webm')),
+            'mime_type' => $file->getMimeType(),
+            'duration_seconds' => $data['duration'],
+            'recorded_at' => now(),
+        ]);
+
+        return response()->json(['saved' => true]);
+    }
+
     public function snapshot(Request $request, string $token): JsonResponse
     {
         $attempt = $this->attempt($token);
@@ -150,9 +226,10 @@ class CbtController extends Controller
         $data = $request->validate([
             'image' => ['required', 'file', 'mimes:jpg,jpeg', 'max:400'],
             'face_count' => ['nullable', 'integer', 'min:0', 'max:20'],
+            'looking_away' => ['nullable', 'boolean'],
         ]);
 
-        $latest = $attempt->snapshots()->reorder()->latest('taken_at')->value('taken_at');
+        $latest = $attempt->snapshots()->reorder()->where('kind', 'periodic')->latest('taken_at')->value('taken_at');
 
         if ($latest && now()->diffInSeconds($latest, true) < 10) {
             return response()->json(['saved' => false, 'reason' => 'too_soon'], 429);
@@ -161,6 +238,7 @@ class CbtController extends Controller
         $attempt->snapshots()->create([
             'path' => $request->file('image')->store('proctoring/'.$attempt->exam_id.'/'.$attempt->id),
             'face_count' => $data['face_count'] ?? null,
+            'looking_away' => isset($data['looking_away']) ? (bool) $data['looking_away'] : null,
             'taken_at' => now(),
         ]);
 

@@ -1,4 +1,4 @@
-import { createNoiseMeter, describeMediaError, onScreenChange, openMedia, screenStatus, sustainedNoise } from './proctoring';
+import { analyseFrame, createVoiceMeter, describeMediaError, onScreenChange, openMedia, screenStatus } from './proctoring';
 
 const panel = document.querySelector('[data-proctoring-check]');
 
@@ -7,10 +7,13 @@ if (panel) {
     const needsNoise = panel.dataset.noise === '1';
     const needsScreen = panel.dataset.screen === '1';
     const threshold = Number(panel.dataset.noiseThreshold);
+    const csrf = document.querySelector('meta[name="csrf-token"]').content;
     const startButton = document.querySelector('[data-start-button]');
     const startHint = document.querySelector('[data-start-hint]');
     const consent = document.getElementById('proctoring_consent');
-    const state = { media: !(needsCamera || needsNoise), screen: !needsScreen };
+    const state = { media: !(needsCamera || needsNoise), scan: !needsCamera, screen: !needsScreen };
+    const scanned = new Set();
+    let preview = null;
 
     const setStep = (name, status, message, ok) => {
         const step = panel.querySelector(`[data-step="${name}"]`);
@@ -21,7 +24,7 @@ if (panel) {
     };
 
     const refresh = () => {
-        const ready = state.media && state.screen && consent.checked;
+        const ready = state.media && state.scan && state.screen && consent.checked;
         startButton.disabled = !ready;
         if (startHint) {
             startHint.textContent = ready ? 'All checks passed.' : 'Complete the checks above and tick the agreement to enable this button.';
@@ -42,6 +45,38 @@ if (panel) {
         onScreenChange(applyScreen);
     }
 
+    const scanList = panel.querySelector('[data-room-scan]');
+    panel.querySelectorAll('[data-scan-capture]').forEach((button) => {
+        button.addEventListener('click', async () => {
+            const step = button.dataset.scanCapture;
+            button.disabled = true;
+            button.textContent = 'Uploading...';
+            const { blob, faceCount } = await analyseFrame(preview, { width: 640, height: 480 });
+            const body = new FormData();
+            body.append('step', step);
+            body.append('image', blob, `${step}.jpg`);
+            if (faceCount !== null) body.append('face_count', String(faceCount));
+            const response = await fetch(panel.dataset.roomScanUrl, {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': csrf, Accept: 'application/json' },
+                credentials: 'same-origin',
+                body,
+            }).catch(() => null);
+            button.disabled = false;
+            if (!response?.ok) {
+                button.textContent = 'Try again';
+                return;
+            }
+            const result = await response.json();
+            scanned.add(step);
+            button.textContent = 'Retake';
+            panel.querySelector(`[data-scan-step="${step}"]`).dataset.done = 'true';
+            state.scan = result.complete === true;
+            setStep('scan', state.scan ? 'Passed' : `${scanned.size} of 4`, state.scan ? 'Room scan complete.' : 'Take a photo for each item below.', state.scan ? true : undefined);
+            refresh();
+        });
+    });
+
     const mediaButton = panel.querySelector('[data-request-media]');
     mediaButton?.addEventListener('click', async () => {
         mediaButton.disabled = true;
@@ -52,7 +87,10 @@ if (panel) {
             mediaButton.hidden = true;
 
             if (needsCamera) {
-                panel.querySelector('[data-preview]').srcObject = stream;
+                preview = panel.querySelector('[data-preview]');
+                preview.srcObject = stream;
+                scanList.hidden = false;
+                setStep('scan', '0 of 4', 'Take a photo for each item below.');
             }
 
             if (!needsNoise) {
@@ -62,17 +100,19 @@ if (panel) {
                 return;
             }
 
-            setStep('media', 'Checking', 'Stay quiet for a few seconds while we check your room.');
+            setStep('media', 'Checking', 'Stay silent for a few seconds while we check your room.');
             const meter = panel.querySelector('[data-meter]');
             const hint = panel.querySelector('[data-noise-hint]');
-            const isNoisy = sustainedNoise(threshold);
             const startedAt = performance.now();
+            const loudFrames = [];
             let checked = false;
 
-            createNoiseMeter(stream, (level) => {
+            createVoiceMeter(stream, ({ level, speech }) => {
                 meter.style.width = `${Math.min(100, (level / (threshold * 2)) * 100)}%`;
-                meter.dataset.loud = level >= threshold ? 'true' : 'false';
-                const noisy = isNoisy(level);
+                meter.dataset.loud = level >= threshold || speech ? 'true' : 'false';
+                loudFrames.push(level >= threshold);
+                if (loudFrames.length > 30) loudFrames.shift();
+                const loud = loudFrames.filter(Boolean).length / loudFrames.length > 0.7;
 
                 if (!checked && performance.now() - startedAt > 3500) {
                     checked = true;
@@ -81,12 +121,15 @@ if (panel) {
                 }
 
                 if (checked) {
-                    hint.textContent = noisy
-                        ? 'Your surroundings are noisy. Move to a quiet room before you start; noise during the test is recorded as a warning.'
-                        : 'Your room is quiet enough.';
-                    setStep('media', noisy ? 'Noisy room' : 'Passed', noisy
-                        ? 'The check found sustained noise. Please move to a quiet room.'
-                        : `${needsCamera ? 'Your camera and microphone are working' : 'Your microphone is working'} and your room is quiet.`, noisy ? undefined : true);
+                    const message = speech
+                        ? 'We can hear talking. You must take the test alone and in silence; talking during the test is recorded for review.'
+                        : loud
+                            ? 'Your surroundings are noisy. Move to a quieter room if you can.'
+                            : 'Your room is quiet enough.';
+                    hint.textContent = message;
+                    setStep('media', speech ? 'Talking heard' : loud ? 'Noisy room' : 'Passed', speech || loud
+                        ? message
+                        : `${needsCamera ? 'Your camera and microphone are working' : 'Your microphone is working'} and your room is quiet.`, speech || loud ? undefined : true);
                 }
             });
         } catch (error) {

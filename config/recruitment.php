@@ -20,6 +20,8 @@ return [
         'snapshot_interval_seconds' => 30,
         'snapshot_retention_days' => 90,
         'noise_threshold' => 0.06,
+        'clip_seconds' => 8,
+        'max_clips_per_attempt' => 30,
     ],
 
     'hero_slides' => [

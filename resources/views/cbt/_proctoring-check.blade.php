@@ -2,17 +2,19 @@
     data-camera="{{ $exam->require_camera ? '1' : '0' }}"
     data-noise="{{ $exam->monitor_noise ? '1' : '0' }}"
     data-screen="{{ $exam->block_second_screen ? '1' : '0' }}"
-    data-noise-threshold="{{ config('recruitment.proctoring.noise_threshold') }}">
+    data-noise-threshold="{{ config('recruitment.proctoring.noise_threshold') }}"
+    data-room-scan-url="{{ route('cbt.room-scan', $token) }}">
     <h2 class="proctor-check__title">This test is monitored</h2>
 
     <div class="proctor-notice">
         <p class="margin-top-0"><strong>Before you start, please read how you will be monitored.</strong></p>
         <ul class="usa-list">
             @if ($exam->require_camera)
-                <li><strong>Camera:</strong> a still photo of you is taken about every {{ config('recruitment.proctoring.snapshot_interval_seconds') }} seconds while you write the test. No video is recorded. Photos are checked automatically for whether a face is visible, and any flag is reviewed by a person.</li>
+                <li><strong>Room scan:</strong> before the timer starts, you will show your surroundings and both ears to the camera. Four photos are taken.</li>
+                <li><strong>Camera:</strong> a still photo of you is taken about every {{ config('recruitment.proctoring.snapshot_interval_seconds') }} seconds while you write the test, and when you look away from the screen for a while. No video is recorded. Photos are checked automatically for whether one face is visible and facing the screen; any flag is reviewed by a person.</li>
             @endif
             @if ($exam->monitor_noise)
-                <li><strong>Microphone:</strong> used only to measure how loud your surroundings are. <strong>No sound is recorded or sent.</strong> Sit the test alone in a quiet room; sustained noise such as talking is noted.</li>
+                <li><strong>Microphone:</strong> listens for talking. <strong>Sound is not recorded unless talking is detected</strong>; then a short audio clip (about {{ config('recruitment.proctoring.clip_seconds') }} seconds) is recorded for review. Sit the test alone, in silence, in a quiet room.</li>
             @endif
             @if ($exam->block_second_screen)
                 <li><strong>Screen:</strong> only one display may be connected. Disconnect any extra monitor or HDMI display before you start.</li>
@@ -20,7 +22,7 @@
             <li><strong>Purpose:</strong> to make sure the test is taken fairly by the invited candidate.</li>
             <li><strong>Who can see it:</strong> only authorised recruitment staff of the University.</li>
             @if ($exam->require_camera)
-                <li><strong>Retention:</strong> photos are deleted automatically {{ config('recruitment.proctoring.snapshot_retention_days') }} days after the test.</li>
+                <li><strong>Retention:</strong> photos and audio clips are deleted automatically {{ config('recruitment.proctoring.snapshot_retention_days') }} days after the test.</li>
             @endif
             <li><strong>Browser:</strong> use Google Chrome or Microsoft Edge on a laptop or desktop computer.</li>
         </ul>
@@ -43,11 +45,38 @@
                         <div class="proctor-media__meter">
                             <span class="proctor-media__label">Room noise</span>
                             <div class="proctor-meter"><span data-meter></span></div>
-                            <span class="proctor-media__hint" data-noise-hint>Stay quiet for a few seconds while we check your room.</span>
+                            <span class="proctor-media__hint" data-noise-hint>Stay silent for a few seconds while we check your room.</span>
                         </div>
                     @endif
                 </div>
                 <button type="button" class="usa-button usa-button--outline margin-top-1" data-request-media>Allow {{ $exam->require_camera ? 'camera' : 'microphone' }} access</button>
+            </li>
+        @endif
+        @if ($exam->require_camera)
+            <li class="proctor-step" data-step="scan">
+                <div class="proctor-step__head">
+                    <span class="proctor-step__status" data-status>Not started</span>
+                    <strong>Room scan</strong>
+                </div>
+                <p class="proctor-step__message" data-message>Allow the camera first. You will then show your room and both ears, one photo at a time.</p>
+                <div class="room-scan" data-room-scan hidden>
+                    <ol class="room-scan__list">
+                        @foreach (\App\Models\AttemptSnapshot::ROOM_SCAN_STEPS as $step => $label)
+                            <li class="room-scan__item" data-scan-step="{{ $step }}">
+                                <span class="room-scan__label">{{ $label }}</span>
+                                <span class="room-scan__hint">
+                                    @switch($step)
+                                        @case('left') Turn your laptop or camera slowly to show the area to your left. @break
+                                        @case('behind') Turn the camera to show the area behind your screen, including any other screen or person. @break
+                                        @case('right') Turn the camera to show the area to your right. @break
+                                        @default Turn your head left, then right, so both ears are clearly visible.
+                                    @endswitch
+                                </span>
+                                <button type="button" class="usa-button usa-button--outline room-scan__button" data-scan-capture="{{ $step }}">Take photo</button>
+                            </li>
+                        @endforeach
+                    </ol>
+                </div>
             </li>
         @endif
         @if ($exam->block_second_screen)

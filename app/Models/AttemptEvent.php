@@ -9,12 +9,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['exam_attempt_id', 'type', 'detail', 'occurred_at'])]
 class AttemptEvent extends Model
 {
+    public const WARNINGS = ['camera_lost', 'second_screen', 'noise', 'speech', 'looking_away'];
+
     public const TYPES = [
         'camera_lost' => 'Camera stopped or was blocked',
         'camera_restored' => 'Camera restored',
         'second_screen' => 'Second screen connected',
         'second_screen_removed' => 'Second screen disconnected',
         'noise' => 'Noise detected',
+        'speech' => 'Talking detected',
+        'looking_away' => 'Looked away from the screen',
     ];
 
     /**
@@ -34,7 +38,7 @@ class AttemptEvent extends Model
 
     public function isWarning(): bool
     {
-        return in_array($this->type, ['camera_lost', 'second_screen', 'noise'], true);
+        return in_array($this->type, self::WARNINGS, true);
     }
 
     /**

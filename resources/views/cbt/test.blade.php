@@ -21,7 +21,8 @@
             data-snapshot-url="{{ route('cbt.snapshot', $token) }}"
             data-event-url="{{ route('cbt.event', $token) }}"
             data-interval="{{ config('recruitment.proctoring.snapshot_interval_seconds') }}"
-            data-noise-threshold="{{ config('recruitment.proctoring.noise_threshold') }}"
+            data-recording-url="{{ route('cbt.recording', $token) }}"
+            data-clip-seconds="{{ config('recruitment.proctoring.clip_seconds') }}"
         @endif>
         <section class="cbt-panel" data-gate hidden>
             <div class="cbt-panel__header">The test is paused</div>
@@ -33,7 +34,7 @@
             </div>
         </section>
         @if ($exam->isProctored())
-            <div class="cbt-noise-warning" data-noise-warning role="status" hidden>Noise detected. Please make sure you are alone in a quiet room. This has been noted.</div>
+            <div class="cbt-noise-warning" data-noise-warning role="status" hidden>Talking detected. You must take this test alone and in silence. This has been recorded for review.</div>
         @endif
 
         <div class="grid-row grid-gap-4" data-cbt-content>

@@ -45,22 +45,73 @@ export function describeMediaError(error) {
     }
 }
 
-export function createNoiseMeter(stream, onLevel) {
+function percentile(values, fraction) {
+    const sorted = [...values].sort((a, b) => a - b);
+
+    return sorted[Math.min(sorted.length - 1, Math.floor(fraction * sorted.length))];
+}
+
+export function createVoiceMeter(stream, onFrame, { windowMs = 2000 } = {}) {
     const context = new AudioContext();
     const source = context.createMediaStreamSource(stream);
     const analyser = context.createAnalyser();
     analyser.fftSize = 2048;
+    analyser.smoothingTimeConstant = 0.2;
     source.connect(analyser);
-    const samples = new Float32Array(analyser.fftSize);
+
+    const timeData = new Float32Array(analyser.fftSize);
+    const freqData = new Float32Array(analyser.frequencyBinCount);
+    const binHz = context.sampleRate / analyser.fftSize;
+    const lowBin = Math.floor(300 / binHz);
+    const highBin = Math.ceil(3400 / binHz);
+    const frames = [];
 
     const timer = setInterval(() => {
-        analyser.getFloatTimeDomainData(samples);
+        analyser.getFloatTimeDomainData(timeData);
+        analyser.getFloatFrequencyData(freqData);
+
         let sum = 0;
-        for (const sample of samples) {
+        for (const sample of timeData) {
             sum += sample * sample;
         }
-        onLevel(Math.sqrt(sum / samples.length));
-    }, 200);
+        const level = Math.sqrt(sum / timeData.length);
+
+        const bins = [];
+        let band = 0;
+        for (let i = lowBin; i <= highBin; i++) {
+            const power = 10 ** (freqData[i] / 10);
+            band += power;
+            bins.push(power);
+        }
+        bins.sort((a, b) => b - a);
+        const tonal = (bins[0] + bins[1] + bins[2]) / (band + 1e-15) > 0.6;
+
+        const now = performance.now();
+        frames.push({ at: now, bandDb: 10 * Math.log10(band + 1e-15), tonal });
+        while (frames.length && now - frames[0].at > windowMs) {
+            frames.shift();
+        }
+
+        const levels = frames.map((frame) => frame.bandDb);
+        const peak = percentile(levels, 0.9);
+        const trough = percentile(levels, 0.15);
+        const middle = (peak + trough) / 2;
+        let crossings = 0;
+        for (let i = 1; i < levels.length; i++) {
+            if ((levels[i - 1] < middle) !== (levels[i] < middle)) crossings++;
+        }
+        const syllableRate = crossings / 2 / (windowMs / 1000);
+        const tonalShare = frames.filter((frame) => frame.tonal).length / frames.length;
+
+        const speech = frames.length >= 30
+            && peak > -50
+            && peak - trough > 6
+            && tonalShare < 0.5
+            && syllableRate >= 1.5
+            && syllableRate <= 9;
+
+        onFrame({ level, speech });
+    }, 50);
 
     const resume = () => context.state === 'suspended' && context.resume();
     ['click', 'keydown', 'touchstart'].forEach((type) => document.addEventListener(type, resume, { passive: true }));
@@ -74,19 +125,22 @@ export function createNoiseMeter(stream, onLevel) {
     };
 }
 
-export function sustainedNoise(threshold, { windowMs = 3000, ratio = 0.8 } = {}) {
-    const readings = [];
+export function recordClip(stream, seconds) {
+    const audio = new MediaStream(stream.getAudioTracks());
+    const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find((type) => window.MediaRecorder?.isTypeSupported(type));
 
-    return (level) => {
-        const now = performance.now();
-        readings.push({ at: now, loud: level >= threshold });
-        while (readings.length && now - readings[0].at > windowMs) {
-            readings.shift();
-        }
-        const loud = readings.filter((reading) => reading.loud).length;
+    if (!mimeType) {
+        return Promise.resolve(null);
+    }
 
-        return readings.length >= 10 && loud / readings.length >= ratio;
-    };
+    return new Promise((resolve) => {
+        const chunks = [];
+        const recorder = new MediaRecorder(audio, { mimeType, audioBitsPerSecond: 32000 });
+        recorder.addEventListener('dataavailable', (event) => event.data.size && chunks.push(event.data));
+        recorder.addEventListener('stop', () => resolve(new Blob(chunks, { type: mimeType.split(';')[0] })));
+        recorder.start();
+        setTimeout(() => recorder.state !== 'inactive' && recorder.stop(), seconds * 1000);
+    });
 }
 
 let detectorPromise = null;
@@ -100,24 +154,42 @@ export function loadFaceDetector() {
     return detectorPromise;
 }
 
-export async function captureFrame(video) {
+function isLookingAway(detection) {
+    const points = detection?.keypoints;
+    if (!points || points.length < 3) return null;
+    const [rightEye, leftEye, nose] = points;
+    const eyeDistance = Math.abs(leftEye.x - rightEye.x);
+    if (eyeDistance < 0.01) return true;
+    const offset = (nose.x - (rightEye.x + leftEye.x) / 2) / eyeDistance;
+
+    return Math.abs(offset) > 0.45;
+}
+
+export async function analyseFrame(video, { width = 320, height = 240, withImage = true } = {}) {
     const canvas = document.createElement('canvas');
-    canvas.width = 320;
-    canvas.height = 240;
+    canvas.width = width;
+    canvas.height = height;
     canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
 
     const detector = await loadFaceDetector();
     let faceCount = null;
+    let lookingAway = null;
 
     if (detector) {
         try {
-            faceCount = detector.detect(canvas).detections.length;
+            const detections = detector.detect(canvas).detections;
+            faceCount = detections.length;
+            lookingAway = faceCount === 1 ? isLookingAway(detections[0]) : null;
         } catch {
             faceCount = null;
         }
     }
 
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.7));
+    const blob = withImage ? await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.7)) : null;
 
-    return { blob, faceCount };
+    return { blob, faceCount, lookingAway };
+}
+
+export function captureFrame(video) {
+    return analyseFrame(video);
 }

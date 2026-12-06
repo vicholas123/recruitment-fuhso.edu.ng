@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\AttemptStatus;
 use App\Http\Controllers\Controller;
+use App\Models\AttemptEvent;
+use App\Models\AttemptRecording;
 use App\Models\AttemptSnapshot;
 use App\Models\Exam;
 use App\Models\ExamAttempt;
@@ -99,9 +101,10 @@ class ExamController extends Controller
             'exam' => $exam->load('vacancy'),
             'attempts' => $exam->attempts()->with('application:id,application_number,title,surname,first_name,email,status')
                 ->withCount([
-                    'snapshots',
-                    'snapshots as flagged_snapshots_count' => fn ($query) => $query->where(fn ($query) => $query->where('face_count', 0)->orWhere('face_count', '>', 1)),
-                    'events as warning_events_count' => fn ($query) => $query->whereIn('type', ['camera_lost', 'second_screen', 'noise']),
+                    'snapshots' => fn ($query) => $query->where('kind', 'periodic'),
+                    'snapshots as flagged_snapshots_count' => fn ($query) => $query->where('kind', 'periodic')->where(fn ($query) => $query->where('face_count', 0)->orWhere('face_count', '>', 1)->orWhere('looking_away', true)),
+                    'events as warning_events_count' => fn ($query) => $query->whereIn('type', AttemptEvent::WARNINGS),
+                    'recordings',
                 ])
                 ->orderByRaw('percentage is null')->orderByDesc('percentage')->paginate(50),
         ]);
@@ -110,7 +113,7 @@ class ExamController extends Controller
     public function proctoring(ExamAttempt $attempt): View
     {
         return view('admin.exams.proctoring', [
-            'attempt' => $attempt->load(['exam.vacancy', 'application', 'snapshots', 'events']),
+            'attempt' => $attempt->load(['exam.vacancy', 'application', 'snapshots', 'events', 'recordings']),
         ]);
     }
 
@@ -119,6 +122,13 @@ class ExamController extends Controller
         abort_unless(Storage::exists($snapshot->path), 404, 'This photo has been deleted under the retention policy.');
 
         return Storage::response($snapshot->path, null, ['Cache-Control' => 'private, max-age=3600']);
+    }
+
+    public function recording(AttemptRecording $recording): StreamedResponse
+    {
+        abort_unless(Storage::exists($recording->path), 404, 'This clip has been deleted under the retention policy.');
+
+        return Storage::response($recording->path, null, ['Content-Type' => $recording->mime_type, 'Cache-Control' => 'private, max-age=3600']);
     }
 
     public function resetDevice(ExamAttempt $attempt, CbtService $cbt): RedirectResponse

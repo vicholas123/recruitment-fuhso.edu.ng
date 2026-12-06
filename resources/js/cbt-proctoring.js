@@ -1,11 +1,11 @@
-import { captureFrame, createNoiseMeter, describeMediaError, loadFaceDetector, onScreenChange, openMedia, screenStatus, sustainedNoise } from './proctoring';
+import { analyseFrame, createVoiceMeter, describeMediaError, loadFaceDetector, onScreenChange, openMedia, recordClip, screenStatus } from './proctoring';
 
 export function startProctoring(root, { setBlocker, csrf }) {
     const needsCamera = root.dataset.camera === '1';
     const needsNoise = root.dataset.noise === '1';
     const needsScreen = root.dataset.screen === '1';
     const interval = Number(root.dataset.interval) * 1000;
-    const threshold = Number(root.dataset.noiseThreshold);
+    const clipSeconds = Number(root.dataset.clipSeconds);
     const retryButton = root.querySelector('[data-retry-media]');
     const noiseWarning = root.querySelector('[data-noise-warning]');
     const cameraBox = document.querySelector('[data-camera-box]');
@@ -75,9 +75,33 @@ export function startProctoring(root, { setBlocker, csrf }) {
         }
     };
 
-    let noiseMeter = null;
-    let lastNoiseEvent = 0;
+    let voiceMeter = null;
+    let lastSpeechEvent = -Infinity;
+    let lastClipAt = -Infinity;
+    let recording = false;
     let hideWarningTimer = null;
+
+    const onSpeech = async () => {
+        noiseWarning.hidden = false;
+        clearTimeout(hideWarningTimer);
+        hideWarningTimer = setTimeout(() => { noiseWarning.hidden = true; }, 8000);
+
+        if (performance.now() - lastSpeechEvent > 30000) {
+            lastSpeechEvent = performance.now();
+            logEvent('speech');
+        }
+
+        if (recording || performance.now() - lastClipAt < 20000) return;
+        recording = true;
+        lastClipAt = performance.now();
+        const clip = await recordClip(stream, clipSeconds);
+        recording = false;
+        if (!clip || clip.size === 0) return;
+        const body = new FormData();
+        body.append('audio', clip, clip.type === 'audio/mp4' ? 'clip.m4a' : 'clip.webm');
+        body.append('duration', String(clipSeconds));
+        post(root.dataset.recordingUrl, body);
+    };
 
     const startMedia = async () => {
         try {
@@ -106,17 +130,9 @@ export function startProctoring(root, { setBlocker, csrf }) {
         }
 
         if (needsNoise) {
-            noiseMeter?.stop();
-            const isNoisy = sustainedNoise(threshold);
-            noiseMeter = createNoiseMeter(stream, (level) => {
-                if (!isNoisy(level)) return;
-                noiseWarning.hidden = false;
-                clearTimeout(hideWarningTimer);
-                hideWarningTimer = setTimeout(() => { noiseWarning.hidden = true; }, 8000);
-                if (performance.now() - lastNoiseEvent > 30000) {
-                    lastNoiseEvent = performance.now();
-                    logEvent('noise', `level ${level.toFixed(2)}`);
-                }
+            voiceMeter?.stop();
+            voiceMeter = createVoiceMeter(stream, ({ speech }) => {
+                if (speech) onSpeech();
             });
         }
     };
@@ -126,22 +142,43 @@ export function startProctoring(root, { setBlocker, csrf }) {
     if (needsCamera) {
         loadFaceDetector();
 
-        const takeSnapshot = async () => {
+        const cameraReady = () => {
             const track = stream?.getVideoTracks()[0];
-            if (!track || track.readyState !== 'live' || track.muted || cameraVideo.readyState < 2) {
-                if (stream) markCameraLost();
-                return;
-            }
-            const { blob, faceCount } = await captureFrame(cameraVideo);
-            if (!blob) return;
+            const ready = track && track.readyState === 'live' && !track.muted && cameraVideo.readyState >= 2;
+            if (!ready && stream) markCameraLost();
+            return ready;
+        };
+
+        const uploadSnapshot = (blob, faceCount, lookingAway) => {
             const body = new FormData();
             body.append('image', blob, 'snapshot.jpg');
             if (faceCount !== null) body.append('face_count', String(faceCount));
+            if (lookingAway !== null) body.append('looking_away', lookingAway ? '1' : '0');
             post(root.dataset.snapshotUrl, body);
+        };
+
+        const takeSnapshot = async () => {
+            if (!cameraReady()) return;
+            const { blob, faceCount, lookingAway } = await analyseFrame(cameraVideo);
+            if (blob) uploadSnapshot(blob, faceCount, lookingAway);
+        };
+
+        let awayChecks = 0;
+        const checkGaze = async () => {
+            if (!cameraReady()) return;
+            const { faceCount, lookingAway } = await analyseFrame(cameraVideo, { withImage: false });
+            awayChecks = lookingAway === true ? awayChecks + 1 : 0;
+            if (awayChecks === 3) {
+                logEvent('looking_away');
+                const { blob, faceCount: count, lookingAway: away } = await analyseFrame(cameraVideo);
+                if (blob) uploadSnapshot(blob, count, away);
+            }
+            return faceCount;
         };
 
         setTimeout(takeSnapshot, 4000);
         setInterval(takeSnapshot, interval);
+        setInterval(checkGaze, 5000);
     }
 
     startMedia();

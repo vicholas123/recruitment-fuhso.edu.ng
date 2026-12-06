@@ -28,6 +28,8 @@ Route::prefix('cbt/{token}')->name('cbt.')->middleware('throttle:120,1')->group(
     Route::get('/test', [CbtController::class, 'test'])->name('test');
     Route::post('/answer', [CbtController::class, 'answer'])->name('answer');
     Route::post('/snapshot', [CbtController::class, 'snapshot'])->name('snapshot');
+    Route::post('/room-scan', [CbtController::class, 'roomScan'])->name('room-scan');
+    Route::post('/recording', [CbtController::class, 'recording'])->name('recording');
     Route::post('/event', [CbtController::class, 'event'])->name('event');
     Route::post('/submit', [CbtController::class, 'submit'])->name('submit');
     Route::get('/finished', [CbtController::class, 'finished'])->name('finished');
@@ -63,6 +65,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('attempts/{attempt}/reset-device', [Admin\ExamController::class, 'resetDevice'])->name('attempts.reset-device');
         Route::get('attempts/{attempt}/proctoring', [Admin\ExamController::class, 'proctoring'])->name('attempts.proctoring');
         Route::get('snapshots/{snapshot}', [Admin\ExamController::class, 'snapshot'])->name('snapshots.show');
+        Route::get('recordings/{recording}', [Admin\ExamController::class, 'recording'])->name('recordings.show');
         Route::get('exams/{exam}/results/export', [Admin\ExamController::class, 'exportResults'])->name('exams.results.export');
         Route::post('exams/{exam}/questions', [Admin\QuestionController::class, 'store'])->name('exams.questions.store');
         Route::post('exams/{exam}/questions/import', [Admin\QuestionController::class, 'import'])->name('exams.questions.import');

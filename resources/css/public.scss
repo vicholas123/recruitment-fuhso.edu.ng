@@ -1484,3 +1484,49 @@ body {
     font-weight: 700;
     margin-bottom: 0.4rem;
 }
+
+.room-scan__list {
+    counter-reset: scan;
+    list-style: none;
+    margin: 0.75rem 0 0;
+    padding: 0;
+}
+
+.room-scan__item {
+    align-items: center;
+    border-top: 1px solid $rule;
+    counter-increment: scan;
+    display: grid;
+    gap: 0.25rem 1rem;
+    grid-template-columns: 1fr auto;
+    padding: 0.7rem 0;
+
+    &::before {
+        content: counter(scan) ".";
+        font-weight: 700;
+        grid-row: span 2;
+        display: none;
+    }
+
+    &[data-done="true"] .room-scan__label::after {
+        color: #00a91c;
+        content: " \2713 Done";
+        font-weight: 700;
+    }
+}
+
+.room-scan__label {
+    font-weight: 700;
+}
+
+.room-scan__hint {
+    color: #565c65;
+    font-size: 0.9rem;
+    grid-column: 1;
+}
+
+.room-scan__button.usa-button {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin: 0;
+}
