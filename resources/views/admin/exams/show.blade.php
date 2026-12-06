@@ -16,6 +16,20 @@
         <div class="col-md-3"><div class="card card-sm"><div class="card-body"><div class="text-secondary small">Window</div><div class="fw-semibold small">{{ $exam->available_from->format('j M, g:i a') }} &ndash; {{ $exam->available_until->format('j M Y, g:i a') }}</div></div></div></div>
     </div>
 
+    @if ($exam->available_until->isPast())
+        <div class="alert alert-danger">
+            <div class="d-flex"><i class="ti ti-clock-off icon alert-icon"></i>
+                <div>The test window ended on {{ $exam->available_until->format('j M Y, g:i a') }}. Candidates can no longer start this test. To reopen it, set a later closing time in <a href="{{ route('admin.exams.edit', $exam) }}">Settings</a>; invited candidates keep the same link.</div>
+            </div>
+        </div>
+    @elseif ($exam->available_from->isFuture())
+        <div class="alert alert-info">
+            <div class="d-flex"><i class="ti ti-clock icon alert-icon"></i>
+                <div>The test opens on {{ $exam->available_from->format('j M Y, g:i a') }}. Candidates who open their link before then are asked to come back at that time.</div>
+            </div>
+        </div>
+    @endif
+
     @if (! $exam->is_active)
         <div class="alert alert-warning">This test is inactive. Candidates who open their link will be told it is not open yet. Turn it on in <a href="{{ route('admin.exams.edit', $exam) }}">Settings</a> when the questions are ready.</div>
     @endif

@@ -124,6 +124,12 @@
                                     @endif
                                 </div>
                                 <div class="small text-secondary">Invited {{ $attempt->invited_at?->format('j M Y, g:i a') }}@if ($attempt->submitted_at) &middot; submitted {{ $attempt->submitted_at->format('j M Y, g:i a') }}@endif</div>
+                                @if ($attempt->status === \App\Enums\AttemptStatus::InProgress)
+                                    <form method="POST" action="{{ route('admin.attempts.reset-device', $attempt) }}" class="mt-2" data-confirm="Allow this candidate to continue the test on a different device? Use this only if their device failed.">
+                                        @csrf
+                                        <button class="btn btn-sm btn-outline-warning"><i class="ti ti-device-desktop me-1"></i> Unlock device</button>
+                                    </form>
+                                @endif
                             </div>
                         @endforeach
                     </div>

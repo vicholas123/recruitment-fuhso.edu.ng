@@ -12,8 +12,16 @@
 @endsection
 
 @section('content')
-    <div id="cbt" data-answer-url="{{ route('cbt.answer', $token) }}" data-total="{{ $questions->count() }}">
-        <div class="row g-3">
+    <div id="cbt" class="cbt-protected" data-answer-url="{{ route('cbt.answer', $token) }}" data-total="{{ $questions->count() }}">
+        <div class="card" data-fullscreen-gate hidden>
+            <div class="card-body text-center py-5">
+                <i class="ti ti-maximize text-primary" style="font-size: 3rem"></i>
+                <h2 class="mt-3">Full screen is required</h2>
+                <p class="text-secondary mb-4">The test must be taken in full screen. The questions are hidden whenever you leave full screen, and your timer keeps running.</p>
+                <button type="button" class="btn btn-primary btn-lg" data-enter-fullscreen><i class="ti ti-maximize me-1"></i> Enter full screen and continue</button>
+            </div>
+        </div>
+        <div class="row g-3" data-cbt-content>
             <div class="col-lg-8">
                 @foreach ($questions as $index => $question)
                     <div class="card" data-question="{{ $index }}" data-question-id="{{ $question->id }}" @if ($index > 0) hidden @endif>

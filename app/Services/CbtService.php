@@ -32,9 +32,9 @@ class CbtService
         return $token;
     }
 
-    public function start(ExamAttempt $attempt, ?string $ipAddress): ExamAttempt
+    public function start(ExamAttempt $attempt, ?string $ipAddress, string $deviceHash): ExamAttempt
     {
-        return DB::transaction(function () use ($attempt, $ipAddress) {
+        return DB::transaction(function () use ($attempt, $ipAddress, $deviceHash) {
             $attempt = ExamAttempt::whereKey($attempt->id)->lockForUpdate()->firstOrFail();
 
             if ($attempt->status !== AttemptStatus::Invited) {
@@ -54,10 +54,21 @@ class CbtService
                 'started_at' => now(),
                 'ends_at' => now()->addMinutes($exam->duration_minutes)->min($exam->available_until),
                 'ip_address' => $ipAddress,
+                'device_hash' => $deviceHash,
             ])->save();
 
             return $attempt;
         });
+    }
+
+    public function claimDevice(ExamAttempt $attempt, string $deviceHash): bool
+    {
+        return ExamAttempt::whereKey($attempt->id)->whereNull('device_hash')->update(['device_hash' => $deviceHash]) === 1;
+    }
+
+    public function resetDevice(ExamAttempt $attempt): void
+    {
+        $attempt->forceFill(['device_hash' => null])->save();
     }
 
     public function answer(ExamAttempt $attempt, int $questionId, ?int $optionId): void

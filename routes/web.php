@@ -58,6 +58,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::resource('exams', Admin\ExamController::class);
         Route::get('exams/{exam}/results', [Admin\ExamController::class, 'results'])->name('exams.results');
+        Route::post('attempts/{attempt}/reset-device', [Admin\ExamController::class, 'resetDevice'])->name('attempts.reset-device');
         Route::get('exams/{exam}/results/export', [Admin\ExamController::class, 'exportResults'])->name('exams.results.export');
         Route::post('exams/{exam}/questions', [Admin\QuestionController::class, 'store'])->name('exams.questions.store');
         Route::post('exams/{exam}/questions/import', [Admin\QuestionController::class, 'import'])->name('exams.questions.import');

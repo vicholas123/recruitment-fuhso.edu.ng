@@ -9,6 +9,8 @@ use App\Models\User;
 use App\Services\CbtService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Testing\TestResponse;
+use Tests\TestCase;
 
 function examWithQuestions(int $count = 3, array $attributes = []): Exam
 {
@@ -28,6 +30,18 @@ function examWithQuestions(int $count = 3, array $attributes = []): Exam
 function inviteToken(Exam $exam, Application $application): string
 {
     return app(CbtService::class)->invite($exam, $application);
+}
+
+function startTest(TestCase $test, string $token, Application $application): TestResponse
+{
+    $response = $test->post(route('cbt.start', $token), ['application_number' => $application->application_number, 'confirm' => '1']);
+    $attempt = ExamAttempt::findByToken($token);
+
+    if ($cookie = $response->getCookie('cbt_device_'.$attempt->id)) {
+        $test->withCredentials()->withCookie($cookie->getName(), $cookie->getValue());
+    }
+
+    return $response;
 }
 
 it('notifies selected applicants with a personal CBT link and records the notice', function () {
@@ -103,8 +117,7 @@ it('runs a full test: start, answer, submit and mark', function () {
     $application = Application::factory()->create(['vacancy_id' => $exam->vacancy_id]);
     $token = inviteToken($exam, $application);
 
-    $this->post(route('cbt.start', $token), ['application_number' => $application->application_number, 'confirm' => '1'])
-        ->assertRedirect(route('cbt.test', $token));
+    startTest($this, $token, $application)->assertRedirect(route('cbt.test', $token));
 
     $attempt = ExamAttempt::sole();
     expect($attempt->status->value)->toBe('in_progress')
@@ -135,7 +148,7 @@ it('runs a full test: start, answer, submit and mark', function () {
         ->and((float) $application->fresh()->cbt_score)->toBe(50.0);
 
     $this->get(route('cbt.test', $token))->assertRedirect(route('cbt.finished', $token));
-    $this->post(route('cbt.start', $token), ['application_number' => $application->application_number, 'confirm' => '1']);
+    startTest($this, $token, $application);
     expect($attempt->fresh()->submitted_at->equalTo($attempt->submitted_at))->toBeTrue();
 });
 
@@ -144,7 +157,7 @@ it('ignores answers to questions outside the candidate set or with a foreign opt
     $otherQuestion = examWithQuestions(1)->questions()->with('options')->first();
     $application = Application::factory()->create(['vacancy_id' => $exam->vacancy_id]);
     $token = inviteToken($exam, $application);
-    $this->post(route('cbt.start', $token), ['application_number' => $application->application_number, 'confirm' => '1']);
+    startTest($this, $token, $application);
     $own = $exam->questions()->first();
 
     $this->postJson(route('cbt.answer', $token), ['question_id' => $otherQuestion->id, 'option_id' => $otherQuestion->options->first()->id])->assertOk();
@@ -158,7 +171,7 @@ it('gives each candidate only the configured number of questions', function () {
     $application = Application::factory()->create(['vacancy_id' => $exam->vacancy_id]);
     $token = inviteToken($exam, $application);
 
-    $this->post(route('cbt.start', $token), ['application_number' => $application->application_number, 'confirm' => '1']);
+    startTest($this, $token, $application);
 
     expect(ExamAttempt::sole()->question_order)->toHaveCount(4);
 });
@@ -167,7 +180,7 @@ it('submits automatically when time runs out', function () {
     $exam = examWithQuestions(2, ['duration_minutes' => 10]);
     $application = Application::factory()->create(['vacancy_id' => $exam->vacancy_id]);
     $token = inviteToken($exam, $application);
-    $this->post(route('cbt.start', $token), ['application_number' => $application->application_number, 'confirm' => '1']);
+    startTest($this, $token, $application);
 
     $this->travel(11)->minutes();
 
@@ -180,7 +193,7 @@ it('marks abandoned attempts from the scheduled command', function () {
     $exam = examWithQuestions(2, ['duration_minutes' => 10]);
     $application = Application::factory()->create(['vacancy_id' => $exam->vacancy_id]);
     $token = inviteToken($exam, $application);
-    $this->post(route('cbt.start', $token), ['application_number' => $application->application_number, 'confirm' => '1']);
+    startTest($this, $token, $application);
 
     $this->travel(11)->minutes();
     $this->artisan('cbt:submit-expired')->expectsOutput('1 expired attempt(s) submitted.')->assertSuccessful();
@@ -194,7 +207,7 @@ it('ends the clock at the close of the test window', function () {
     $application = Application::factory()->create(['vacancy_id' => $exam->vacancy_id]);
     $token = inviteToken($exam, $application);
 
-    $this->post(route('cbt.start', $token), ['application_number' => $application->application_number, 'confirm' => '1']);
+    startTest($this, $token, $application);
 
     expect(ExamAttempt::sole()->secondsLeft())->toBeLessThanOrEqual(15 * 60);
 });
@@ -213,7 +226,7 @@ it('freezes questions once a candidate has started', function () {
     $exam = examWithQuestions(2);
     $application = Application::factory()->create(['vacancy_id' => $exam->vacancy_id]);
     $token = inviteToken($exam, $application);
-    $this->post(route('cbt.start', $token), ['application_number' => $application->application_number, 'confirm' => '1']);
+    startTest($this, $token, $application);
 
     $this->actingAs(User::factory()->create())
         ->delete(route('admin.questions.destroy', $exam->questions()->first()))
@@ -239,4 +252,62 @@ it('imports questions from CSV and reports bad lines', function () {
     expect($question->mark)->toBe(2)
         ->and($question->options)->toHaveCount(3)
         ->and($question->options->firstWhere('is_correct', true)->body)->toBe('4');
+});
+
+it('locks a started test to the device that started it', function () {
+    $exam = examWithQuestions(2);
+    $application = Application::factory()->create(['vacancy_id' => $exam->vacancy_id]);
+    $token = inviteToken($exam, $application);
+    startTest($this, $token, $application);
+    $question = $exam->questions()->with('options')->first();
+
+    $this->get(route('cbt.test', $token))->assertOk()->assertSee('Question 1 of 2');
+
+    $this->defaultCookies = [];
+
+    $this->get(route('cbt.test', $token))->assertForbidden()->assertSee('This test is open on another device');
+    $this->postJson(route('cbt.answer', $token), ['question_id' => $question->id, 'option_id' => $question->options->first()->id])
+        ->assertForbidden()->assertJson(['locked' => true]);
+    $this->post(route('cbt.submit', $token))->assertForbidden();
+    $this->post(route('cbt.start', $token), ['application_number' => $application->application_number, 'confirm' => '1']);
+    $this->get(route('cbt.test', $token))->assertForbidden();
+
+    $attempt = ExamAttempt::sole();
+    expect($attempt->status->value)->toBe('in_progress')->and($attempt->answers()->count())->toBe(0);
+});
+
+it('lets an administrator move a test in progress to a new device', function () {
+    $exam = examWithQuestions(2);
+    $application = Application::factory()->create(['vacancy_id' => $exam->vacancy_id]);
+    $token = inviteToken($exam, $application);
+    startTest($this, $token, $application);
+    $attempt = ExamAttempt::sole();
+    $endsAt = $attempt->ends_at;
+    $this->defaultCookies = [];
+
+    $this->get(route('cbt.test', $token))->assertForbidden();
+
+    $this->actingAs(User::factory()->create())
+        ->post(route('admin.attempts.reset-device', $attempt))
+        ->assertSessionHas('success');
+
+    $newDevice = $this->get(route('cbt.test', $token))->assertOk();
+    $this->withCookie('cbt_device_'.$attempt->id, $newDevice->getCookie('cbt_device_'.$attempt->id)->getValue());
+    $this->get(route('cbt.test', $token))->assertOk();
+
+    $this->defaultCookies = [];
+    $this->get(route('cbt.test', $token))->assertForbidden();
+    expect($attempt->fresh()->ends_at->equalTo($endsAt))->toBeTrue();
+});
+
+it('shows the full screen gate and copy protection on the test page', function () {
+    $exam = examWithQuestions(1);
+    $application = Application::factory()->create(['vacancy_id' => $exam->vacancy_id]);
+    $token = inviteToken($exam, $application);
+    startTest($this, $token, $application);
+
+    $this->get(route('cbt.test', $token))->assertOk()
+        ->assertSee('data-fullscreen-gate', false)
+        ->assertSee('cbt-protected', false)
+        ->assertSee('Full screen is required');
 });

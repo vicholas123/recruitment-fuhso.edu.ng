@@ -5,9 +5,13 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\AttemptStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Exam;
+use App\Models\ExamAttempt;
 use App\Models\Vacancy;
+use App\Services\CbtService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -93,6 +97,17 @@ class ExamController extends Controller
         ]);
     }
 
+    public function resetDevice(ExamAttempt $attempt, CbtService $cbt): RedirectResponse
+    {
+        if ($attempt->status !== AttemptStatus::InProgress) {
+            return back()->with('error', 'Only a test in progress can be moved to another device.');
+        }
+
+        $cbt->resetDevice($attempt);
+
+        return back()->with('success', 'Device unlocked. The candidate can continue on the next device that opens their link. The timer was not changed.');
+    }
+
     public function exportResults(Exam $exam): StreamedResponse
     {
         $attempts = $exam->attempts()->with('application')->orderByDesc('percentage');
@@ -129,6 +144,16 @@ class ExamController extends Controller
             'available_from' => ['required', 'date'],
             'available_until' => ['required', 'date', 'after:available_from'],
         ]);
+
+        $closes = Carbon::parse($data['available_until']);
+
+        if ($request->boolean('is_active') && $closes->lt(now()->addMinutes((int) $data['duration_minutes']))) {
+            throw ValidationException::withMessages([
+                'available_until' => $closes->isPast()
+                    ? 'The closing time '.$closes->format('j M Y, g:i a').' has already passed. Set a later closing time, or untick Active.'
+                    : 'An active test must stay open for at least its duration ('.$data['duration_minutes'].' minutes) from now. Set Closes to '.now()->addMinutes((int) $data['duration_minutes'])->format('j M Y, g:i a').' or later.',
+            ]);
+        }
 
         return [
             ...$data,

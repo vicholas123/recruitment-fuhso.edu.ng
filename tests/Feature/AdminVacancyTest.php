@@ -81,3 +81,27 @@ it('renders every admin page', function () {
         $this->actingAs($admin)->get($url)->assertOk();
     }
 });
+
+it('refuses an active test whose window closes too soon and warns when a window has ended', function () {
+    $admin = User::factory()->create();
+    $exam = Exam::factory()->create(['duration_minutes' => 30]);
+    $payload = [
+        'vacancy_id' => $exam->vacancy_id,
+        'title' => $exam->title,
+        'duration_minutes' => 30,
+        'pass_mark' => 50,
+        'available_from' => now()->subHour()->format('Y-m-d\\TH:i'),
+        'is_active' => '1',
+    ];
+
+    $this->actingAs($admin)->put(route('admin.exams.update', $exam), [...$payload, 'available_until' => now()->addMinute()->format('Y-m-d\\TH:i')])
+        ->assertSessionHasErrors('available_until');
+    $this->actingAs($admin)->put(route('admin.exams.update', $exam), [...$payload, 'available_until' => now()->subMinute()->format('Y-m-d\\TH:i')])
+        ->assertSessionHasErrors('available_until');
+    $this->actingAs($admin)->put(route('admin.exams.update', $exam), [...$payload, 'available_until' => now()->addHours(3)->format('Y-m-d\\TH:i')])
+        ->assertSessionHasNoErrors();
+
+    $this->actingAs($admin)->put(route('admin.exams.update', $exam), [...$payload, 'is_active' => null, 'available_until' => now()->subMinute()->format('Y-m-d\\TH:i')])
+        ->assertSessionHasNoErrors();
+    $this->actingAs($admin)->get(route('admin.exams.show', $exam))->assertSee('Candidates can no longer start this test');
+});

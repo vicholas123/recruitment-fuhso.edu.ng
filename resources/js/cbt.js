@@ -42,7 +42,8 @@ if (root) {
                 body: JSON.stringify({ question_id: questionId, option_id: optionId }),
             });
             const data = await response.json().catch(() => ({}));
-            if (response.status === 409 && data.redirect) {
+            if ((response.status === 409 || response.status === 403) && data.redirect) {
+                submitting = true;
                 window.location = data.redirect;
                 return;
             }
@@ -101,7 +102,30 @@ if (root) {
         if (!submitting) event.preventDefault();
     });
 
+    const gate = root.querySelector('[data-fullscreen-gate]');
+    const content = root.querySelector('[data-cbt-content]');
+    const supportsFullscreen = document.fullscreenEnabled && typeof document.documentElement.requestFullscreen === 'function';
+    const syncFullscreen = () => {
+        const allowed = !supportsFullscreen || document.fullscreenElement !== null;
+        gate.hidden = allowed;
+        content.hidden = !allowed;
+    };
+    root.querySelector('[data-enter-fullscreen]').addEventListener('click', () => {
+        document.documentElement.requestFullscreen().catch(() => {});
+    });
+    document.addEventListener('fullscreenchange', syncFullscreen);
+
+    ['copy', 'cut', 'paste', 'contextmenu', 'dragstart', 'selectstart'].forEach((type) => {
+        document.addEventListener(type, (event) => event.preventDefault());
+    });
+    document.addEventListener('keydown', (event) => {
+        const key = event.key.toLowerCase();
+        if ((event.ctrlKey || event.metaKey) && ['a', 'c', 'p', 's', 'u', 'v', 'x'].includes(key)) event.preventDefault();
+        if (key === 'f12') event.preventDefault();
+    });
+
     refreshAnswered();
     show(0);
+    syncFullscreen();
     tick();
 }

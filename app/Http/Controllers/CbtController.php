@@ -8,6 +8,9 @@ use App\Services\CbtService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class CbtController extends Controller
@@ -51,12 +54,15 @@ class CbtController extends Controller
             return back()->withErrors(['application_number' => 'This test is not open at the moment. Check the date and time in your invitation.']);
         }
 
-        $this->cbt->start($attempt, $request->ip());
+        $deviceToken = $request->cookie($this->deviceCookieName($attempt)) ?: Str::random(40);
+        Cookie::queue($this->deviceCookieName($attempt), $deviceToken, 60 * 24 * 7);
+
+        $this->cbt->start($attempt, $request->ip(), ExamAttempt::hashToken($deviceToken));
 
         return redirect()->route('cbt.test', $token);
     }
 
-    public function test(string $token): View|RedirectResponse
+    public function test(Request $request, string $token): View|RedirectResponse|Response
     {
         $attempt = $this->attempt($token);
 
@@ -68,6 +74,10 @@ class CbtController extends Controller
             $this->cbt->submit($attempt);
 
             return redirect()->route('cbt.finished', $token);
+        }
+
+        if (! $this->isStartingDevice($request, $attempt)) {
+            return $this->locked($attempt);
         }
 
         $order = $attempt->question_order;
@@ -105,6 +115,10 @@ class CbtController extends Controller
             return response()->json(['submitted' => true, 'redirect' => route('cbt.finished', $token)], 409);
         }
 
+        if (! $this->isStartingDevice($request, $attempt)) {
+            return response()->json(['locked' => true, 'redirect' => route('cbt.test', $token)], 403);
+        }
+
         $data = $request->validate([
             'question_id' => ['required', 'integer'],
             'option_id' => ['nullable', 'integer'],
@@ -115,9 +129,13 @@ class CbtController extends Controller
         return response()->json(['saved' => true, 'seconds_left' => $attempt->secondsLeft()]);
     }
 
-    public function submit(string $token): RedirectResponse
+    public function submit(Request $request, string $token): RedirectResponse|Response
     {
         $attempt = $this->attempt($token);
+
+        if ($attempt->hasTimeLeft() && ! $this->isStartingDevice($request, $attempt)) {
+            return $this->locked($attempt);
+        }
 
         if ($attempt->status !== AttemptStatus::Invited) {
             $this->cbt->submit($attempt);
@@ -135,6 +153,30 @@ class CbtController extends Controller
         }
 
         return view('cbt.finished', ['attempt' => $attempt, 'application' => $attempt->application]);
+    }
+
+    private function isStartingDevice(Request $request, ExamAttempt $attempt): bool
+    {
+        $deviceToken = $request->cookie($this->deviceCookieName($attempt));
+
+        if ($attempt->device_hash === null) {
+            $deviceToken = $deviceToken ?: Str::random(40);
+            Cookie::queue($this->deviceCookieName($attempt), $deviceToken, 60 * 24 * 7);
+
+            return $this->cbt->claimDevice($attempt, ExamAttempt::hashToken($deviceToken));
+        }
+
+        return is_string($deviceToken) && hash_equals($attempt->device_hash, ExamAttempt::hashToken($deviceToken));
+    }
+
+    private function deviceCookieName(ExamAttempt $attempt): string
+    {
+        return 'cbt_device_'.$attempt->id;
+    }
+
+    private function locked(ExamAttempt $attempt): Response
+    {
+        return response()->view('cbt.locked', ['attempt' => $attempt, 'application' => $attempt->application], 403);
     }
 
     private function attempt(string $token): ExamAttempt
