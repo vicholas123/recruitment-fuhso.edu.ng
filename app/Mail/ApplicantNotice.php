@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Models\Application;
+use App\Models\Exam;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -19,6 +20,7 @@ class ApplicantNotice extends Mailable implements ShouldQueue
         public string $noticeSubject,
         public string $body,
         public ?string $cbtLink = null,
+        public ?Exam $exam = null,
     ) {}
 
     public function envelope(): Envelope

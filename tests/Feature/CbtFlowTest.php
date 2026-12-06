@@ -8,6 +8,7 @@ use App\Models\Question;
 use App\Models\User;
 use App\Services\CbtService;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -369,4 +370,55 @@ it('reports a score per section in the results export', function () {
     expect($csv)->toContain('Numerical Reasoning (score/total)')
         ->toContain('Verbal Reasoning (score/total)')
         ->toContain(',2/2,0/2');
+});
+
+it('puts the test window and preparation instructions in the CBT invitation', function () {
+    Mail::fake();
+    $exam = examWithQuestions(3, [
+        'title' => 'Lecturer II Screening Test',
+        'duration_minutes' => 30,
+        'available_from' => Carbon::parse('2026-12-10 09:00'),
+        'available_until' => Carbon::parse('2026-12-10 17:00'),
+        'require_camera' => true,
+        'monitor_noise' => true,
+        'block_second_screen' => true,
+    ]);
+    $application = Application::factory()->create(['vacancy_id' => $exam->vacancy_id]);
+
+    $this->actingAs(User::factory()->create())->post(route('admin.applications.notify'), [
+        'application_ids' => [$application->id], 'subject' => 'Invitation to Computer-Based Test', 'body' => 'You have been shortlisted.', 'exam_id' => $exam->id,
+    ]);
+
+    Mail::assertQueued(ApplicantNotice::class, function (ApplicantNotice $mail) use ($application) {
+        $mail->assertSeeInHtml('Thursday, 10 December 2026 at 9:00 am')
+            ->assertSeeInHtml('Thursday, 10 December 2026 at 5:00 pm')
+            ->assertSeeInHtml('30 minutes')
+            ->assertSeeInHtml('4:30 pm on Thursday, 10 December')
+            ->assertSeeInHtml('Google Chrome or Microsoft Edge')
+            ->assertSeeInHtml('room scan')
+            ->assertSeeInHtml('Disconnect any extra monitor')
+            ->assertSeeInHtml($application->application_number)
+            ->assertDontSeeInHtml('can be used only once');
+
+        return true;
+    });
+
+    $this->post(route('status.lookup'), ['application_number' => $application->application_number, 'email' => $application->email]);
+    $this->get(route('status.show'))->assertSee('Your Computer-Based Test')->assertSee('Thursday, 10 December 2026, 9:00 am');
+});
+
+it('leaves monitoring instructions out of invitations for unmonitored tests', function () {
+    Mail::fake();
+    $exam = examWithQuestions(2);
+    $application = Application::factory()->create(['vacancy_id' => $exam->vacancy_id]);
+
+    $this->actingAs(User::factory()->create())->post(route('admin.applications.notify'), [
+        'application_ids' => [$application->id], 'subject' => 'CBT', 'body' => 'Invite', 'exam_id' => $exam->id,
+    ]);
+
+    Mail::assertQueued(ApplicantNotice::class, function (ApplicantNotice $mail) {
+        $mail->assertSeeInHtml('Your test')->assertDontSeeInHtml('room scan')->assertDontSeeInHtml('This test is <strong>monitored</strong>', false);
+
+        return true;
+    });
 });

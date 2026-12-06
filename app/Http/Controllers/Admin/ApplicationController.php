@@ -98,7 +98,7 @@ class ApplicationController extends Controller
                         'emailed_at' => now(),
                     ]);
 
-                    Mail::to($application->email)->queue(new ApplicantNotice($application, $data['subject'], $data['body'], $cbtLink));
+                    Mail::to($application->email)->queue(new ApplicantNotice($application, $data['subject'], $data['body'], $cbtLink, $exam));
                 });
                 $sent++;
             } catch (\LogicException $exception) {

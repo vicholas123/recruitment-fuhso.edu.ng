@@ -1,7 +1,7 @@
 @php
     $templates = [
         'shortlisted' => ['Shortlisted for the Next Stage', "We are pleased to inform you that you have been shortlisted for the next stage of the recruitment exercise for the position below.\n\nFurther details will be communicated to you shortly.", 'shortlisted'],
-        'cbt' => ['Invitation to Computer-Based Test', "Following a review of your application, you have been shortlisted to sit a Computer-Based Test (CBT) for the position below.\n\nPlease use the link in this email within the scheduled period. Ensure you have a stable internet connection and a quiet environment before you start.", ''],
+        'cbt' => ['Invitation to Computer-Based Test', "Following a review of your application, you have been shortlisted to sit a Computer-Based Test (CBT) for the position below.\n\nThe date and time of the test, your personal link and instructions to help you prepare are set out below. Please read them carefully.", ''],
         'interview' => ['Invitation to Interview', "We are pleased to invite you for an interview for the position below.\n\nDate: \nTime: \nVenue: \n\nPlease come with the originals of your credentials and a valid means of identification.", 'interview'],
         'unsuccessful' => ['Outcome of Your Application', "Thank you for your interest in working with the University. After careful consideration, we regret to inform you that your application was not successful on this occasion.\n\nWe wish you success in your future endeavours.", 'unsuccessful'],
     ];
@@ -60,7 +60,7 @@
                         @if ($exams->isEmpty())
                             <small class="form-hint">{{ isset($singleApplicationId) ? 'No test exists for this vacancy yet.' : 'Filter by a vacancy to choose its CBT test.' }}</small>
                         @else
-                            <small class="form-hint">Each applicant gets a personal one-time link; their stage becomes "Invited for CBT".</small>
+                            <small class="form-hint">Each applicant gets a personal link. The test's date, time, duration and preparation instructions are added to the email automatically. Their stage becomes "Invited for CBT".</small>
                         @endif
                     </div>
                 </div>

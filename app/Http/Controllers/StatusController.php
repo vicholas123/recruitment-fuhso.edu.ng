@@ -11,7 +11,7 @@ class StatusController extends Controller
 {
     public function show(Request $request): View
     {
-        $application = Application::with(['vacancy', 'messages'])->find($request->session()->get('status_application_id'));
+        $application = Application::with(['vacancy', 'messages', 'attempts.exam'])->find($request->session()->get('status_application_id'));
 
         return view('public.status', ['application' => $application]);
     }

@@ -44,6 +44,19 @@
                     </div>
                 </section>
 
+                @foreach ($application->attempts->where('status', \App\Enums\AttemptStatus::Invited) as $attempt)
+                    <section class="side-panel">
+                        <h2>Your Computer-Based Test</h2>
+                        <dl class="detail-list">
+                            <div><dt>Test</dt><dd>{{ $attempt->exam->title }}</dd></div>
+                            <div><dt>Opens</dt><dd>{{ $attempt->exam->available_from->format('l, j F Y, g:i a') }}</dd></div>
+                            <div><dt>Closes</dt><dd>{{ $attempt->exam->available_until->format('l, j F Y, g:i a') }}</dd></div>
+                            <div><dt>Duration</dt><dd>{{ $attempt->exam->duration_minutes }} minutes</dd></div>
+                        </dl>
+                        <p class="margin-bottom-0">Use the personal link in your invitation email, on Google Chrome or Microsoft Edge on a laptop or desktop computer.@if ($attempt->exam->isProctored()) The test is monitored: have a working camera and microphone and sit alone in a quiet room.@endif The test ends at the closing time, so start early enough to use your full time.</p>
+                    </section>
+                @endforeach
+
                 <h2 class="section-title">Notices from the University</h2>
                 @if ($application->messages->isEmpty())
                     <p>No notice has been sent yet. Your application is being processed; you will be contacted by email if you are shortlisted.</p>
