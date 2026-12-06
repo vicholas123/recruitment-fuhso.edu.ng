@@ -17,8 +17,8 @@
     <div class="grid-container utility-bar__inner">
         <span class="utility-bar__official">
             <img src="{{ asset('images/fuhso-crest.png') }}" alt="" class="utility-bar__crest">
-            <span class="utility-bar__long">An official website of the {{ config('recruitment.institution') }}</span>
-            <span class="utility-bar__short">Official website of {{ config('recruitment.short_name') }}</span>
+            <span class="utility-bar__long">Official Recruitment site of the {{ config('recruitment.institution') }}</span>
+            <span class="utility-bar__short">Official Recruitment site of {{ config('recruitment.short_name') }}</span>
         </span>
         <ul class="utility-bar__links">
             <li><a href="{{ config('recruitment.website') }}" target="_blank" rel="noopener">University Website</a></li>
