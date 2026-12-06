@@ -49,6 +49,75 @@ body {
     color: $ink;
 }
 
+.fraud-ticker {
+    background: #b50909;
+    color: #fff;
+    font-size: 0.9rem;
+    overflow: hidden;
+    position: relative;
+    white-space: nowrap;
+
+    &__track {
+        animation: fraud-ticker 40s linear infinite;
+        display: flex;
+        width: max-content;
+    }
+
+    &:hover &__track {
+        animation-play-state: paused;
+    }
+
+    &__group {
+        display: flex;
+        flex-shrink: 0;
+    }
+
+    &__item {
+        align-items: center;
+        display: inline-flex;
+        gap: 0.45rem;
+        padding: 0.5rem 3rem 0.5rem 0;
+
+        &::after {
+            color: rgba(255, 255, 255, 0.55);
+            content: "\25C6";
+            font-size: 0.6rem;
+            margin-left: 3rem;
+        }
+
+        strong {
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        .usa-icon {
+            flex: 0 0 1.15rem;
+            height: 1.15rem;
+            width: 1.15rem;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        &__track {
+            animation: none;
+        }
+
+        &__group + &__group {
+            display: none;
+        }
+    }
+}
+
+@keyframes fraud-ticker {
+    from {
+        transform: translateX(0);
+    }
+
+    to {
+        transform: translateX(-50%);
+    }
+}
+
 .utility-bar {
     background: $fuhso-purple-darker;
     color: rgba(255, 255, 255, 0.8);

@@ -13,6 +13,18 @@
 <body>
 <a class="usa-skipnav" href="#main-content">Skip to main content</a>
 
+<div class="fraud-ticker" role="note" aria-label="Beware of fraudsters: The University does not charge any fee at any stage of recruitment.">
+    <div class="fraud-ticker__track" aria-hidden="true">
+        @foreach (range(1, 2) as $group)
+            <div class="fraud-ticker__group">
+                @foreach (range(1, 4) as $repeat)
+                    <span class="fraud-ticker__item"><x-icon name="warning" /> <strong>Beware of fraudsters:</strong> The University does not charge any fee at any stage of recruitment.</span>
+                @endforeach
+            </div>
+        @endforeach
+    </div>
+</div>
+
 <div class="utility-bar">
     <div class="grid-container utility-bar__inner">
         <span class="utility-bar__official">
