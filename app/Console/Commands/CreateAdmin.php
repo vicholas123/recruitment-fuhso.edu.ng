@@ -19,13 +19,13 @@ class CreateAdmin extends Command
         $data = [
             'name' => $this->ask('Full name'),
             'email' => $this->ask('Email address'),
-            'password' => $this->secret('Password (min. 10 characters, upper and lower case, a number)'),
+            'password' => $this->secret('Password (min. 8 characters, upper and lower case, a number)'),
         ];
 
         $validator = Validator::make($data, [
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'unique:users'],
-            'password' => ['required', Password::min(10)->mixedCase()->numbers()],
+            'password' => ['required', Password::min(8)->mixedCase()->numbers()],
         ]);
 
         if ($validator->fails()) {

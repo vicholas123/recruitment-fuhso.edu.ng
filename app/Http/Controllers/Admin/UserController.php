@@ -29,7 +29,7 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:150', 'unique:users'],
             'role' => ['required', Rule::enum(UserRole::class)],
-            'password' => ['required', 'confirmed', Password::min(10)->mixedCase()->numbers()],
+            'password' => ['required', 'confirmed', Password::min(8)->mixedCase()->numbers()],
         ]);
 
         User::create([...$data, 'is_active' => true]);
@@ -48,7 +48,7 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:150', Rule::unique('users')->ignore($user)],
             'role' => ['required', Rule::enum(UserRole::class)],
-            'password' => ['nullable', 'confirmed', Password::min(10)->mixedCase()->numbers()],
+            'password' => ['nullable', 'confirmed', Password::min(8)->mixedCase()->numbers()],
         ]);
 
         $isSelf = $user->is($request->user());

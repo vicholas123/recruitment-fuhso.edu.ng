@@ -12,7 +12,7 @@
                     <x-form.input name="name" label="Full name" :value="$user->name" required />
                     <x-form.input name="email" type="email" label="Email address" :value="$user->email" required />
                     <x-form.select name="role" label="Role" :options="collect(\App\Enums\UserRole::cases())->mapWithKeys(fn ($role) => [$role->value => $role->label()])" :value="$user->role" required :disabled="$user->is(auth()->user())" />
-                    <x-form.input name="password" type="password" :label="$user->exists ? 'New password (leave empty to keep)' : 'Password'" :required="! $user->exists" hint="At least 10 characters with upper and lower case letters and a number." />
+                    <x-form.input name="password" type="password" :label="$user->exists ? 'New password (leave empty to keep)' : 'Password'" :required="! $user->exists" hint="At least 8 characters with upper and lower case letters and a number." />
                     <x-form.input name="password_confirmation" type="password" label="Confirm password" :required="! $user->exists" />
                     @if ($user->exists && ! $user->is(auth()->user()))
                         <label class="form-check form-switch mb-0">
