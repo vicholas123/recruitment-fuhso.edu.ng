@@ -38,7 +38,7 @@
                             </div>
                         </div>
                     @else
-                        <form method="POST" action="{{ route('cbt.start', $token) }}" data-confirm="The timer will start now and cannot be paused. Start the test?" class="maxw-none">
+                        <form method="POST" action="{{ route('cbt.start', $token) }}" data-confirm="The timer will start as soon as you continue and cannot be paused." data-confirm-title="Start the test now?" data-confirm-button="Start test" class="maxw-none">
                             @csrf
                             <x-usa.input name="application_number" label="Confirm your application number to begin" required autocomplete="off" />
                             <div class="usa-checkbox margin-top-2">

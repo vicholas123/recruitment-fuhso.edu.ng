@@ -5,12 +5,12 @@
 @section('actions')
     <a href="{{ route('admin.vacancies.edit', $vacancy) }}" class="btn btn-outline-secondary"><i class="ti ti-pencil me-1"></i> Edit</a>
     @if ($vacancy->status !== \App\Enums\VacancyStatus::Published)
-        <form method="POST" action="{{ route('admin.vacancies.publish', $vacancy) }}" data-confirm="Publish this vacancy on the public portal?">
+        <form method="POST" action="{{ route('admin.vacancies.publish', $vacancy) }}" data-confirm="Publish this vacancy on the public portal?" data-confirm-button="Yes, publish">
             @csrf
             <button class="btn btn-success"><i class="ti ti-world-upload me-1"></i> Publish</button>
         </form>
     @else
-        <form method="POST" action="{{ route('admin.vacancies.close', $vacancy) }}" data-confirm="Close this vacancy? It will stop accepting applications.">
+        <form method="POST" action="{{ route('admin.vacancies.close', $vacancy) }}" data-confirm="Close this vacancy? It will stop accepting applications." data-confirm-variant="danger" data-confirm-button="Yes, close it">
             @csrf
             <button class="btn btn-outline-danger"><i class="ti ti-lock me-1"></i> Close</button>
         </form>

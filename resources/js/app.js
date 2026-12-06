@@ -1,14 +1,9 @@
 import { bootstrap } from '@tabler/core/dist/js/tabler.esm.js';
+import { confirmSubmissions } from './confirm';
 
 window.bootstrap = bootstrap;
 
-document.addEventListener('submit', (event) => {
-    const message = event.target.dataset.confirm;
-
-    if (message && !window.confirm(message)) {
-        event.preventDefault();
-    }
-});
+confirmSubmissions();
 
 document.querySelectorAll('[data-check-all]').forEach((master) => {
     master.addEventListener('change', () => {

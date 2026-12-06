@@ -1,0 +1,77 @@
+.fuhso-swal.swal2-popup {
+    border-radius: 2px;
+    border-top: 5px solid #753991;
+    font-family: 'Source Sans Pro Web', 'Source Sans 3', 'Segoe UI', Roboto, Arial, sans-serif;
+    padding: 1.75rem 1.5rem 1.5rem;
+    width: 30rem;
+}
+
+.fuhso-swal .fuhso-swal__title {
+    color: #3d1c4d;
+    font-family: 'Merriweather Web', 'Merriweather', Georgia, serif;
+    font-size: 1.35rem;
+    padding-top: 0.5rem;
+}
+
+.fuhso-swal .fuhso-swal__text {
+    color: #3d4551;
+    font-size: 1.05rem;
+    line-height: 1.5;
+}
+
+.fuhso-swal .swal2-icon.swal2-question {
+    border-color: #b98fcd;
+    color: #753991;
+}
+
+.fuhso-swal .swal2-icon.swal2-warning {
+    border-color: #f0a3a3;
+    color: #b50909;
+}
+
+.fuhso-swal .fuhso-swal__actions {
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+}
+
+.fuhso-swal .fuhso-swal__confirm,
+.fuhso-swal .fuhso-swal__cancel {
+    border: 2px solid transparent;
+    border-radius: 2px;
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: 700;
+    padding: 0.7rem 1.4rem;
+}
+
+.fuhso-swal .fuhso-swal__confirm {
+    background: #753991;
+    color: #fff;
+}
+
+.fuhso-swal .fuhso-swal__confirm:hover {
+    background: #5a2b70;
+}
+
+.fuhso-swal .fuhso-swal__confirm--danger {
+    background: #b50909;
+}
+
+.fuhso-swal .fuhso-swal__confirm--danger:hover {
+    background: #8b0a03;
+}
+
+.fuhso-swal .fuhso-swal__cancel {
+    background: #fff;
+    border-color: #a9aeb1;
+    color: #1b1b1b;
+}
+
+.fuhso-swal .fuhso-swal__cancel:hover {
+    border-color: #565c65;
+}
+
+.fuhso-swal button:focus-visible {
+    outline: 3px solid #ecad0a;
+    outline-offset: 2px;
+}

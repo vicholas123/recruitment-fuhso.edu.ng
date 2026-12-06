@@ -1,12 +1,7 @@
 import '@uswds/uswds';
+import { confirmSubmissions } from './confirm';
 
-document.addEventListener('submit', (event) => {
-    const message = event.target.dataset.confirm;
-
-    if (message && !window.confirm(message)) {
-        event.preventDefault();
-    }
-});
+confirmSubmissions();
 
 document.querySelectorAll('[data-carousel]').forEach((carousel) => {
     const slides = [...carousel.querySelectorAll('[data-slide]')];
