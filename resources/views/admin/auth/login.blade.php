@@ -7,10 +7,10 @@
     <title>Staff Sign In | {{ config('recruitment.short_name') }} Recruitment</title>
     <link rel="icon" type="image/png" href="{{ asset('images/fuhso-crest.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="d-flex flex-column bg-fuhso">
+<body class="d-flex flex-column auth-page">
 <div class="page page-center">
     <div class="container container-tight py-4">
         <div class="text-center mb-4 text-white">

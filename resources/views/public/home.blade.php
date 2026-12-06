@@ -1,156 +1,181 @@
 @extends('layouts.public')
 
 @section('hero')
-    <section class="hero bg-fuhso">
-        <div class="container-xl">
-            <div class="row align-items-center">
-                <div class="col-lg-8">
-                    <div class="text-uppercase small fw-semibold text-gold mb-2">Careers at {{ config('recruitment.short_name') }}</div>
-                    <h1 class="mb-3">Join the {{ config('recruitment.institution') }}</h1>
-                    <p class="lead mb-0 text-white" style="opacity: .85">Explore current academic, clinical and administrative vacancies and apply online. Applications are free of charge.</p>
-                </div>
-                <div class="col-lg-4 d-none d-lg-block">
-                    <div class="row g-3 text-center">
-                        <div class="col-6">
-                            <div class="border border-white border-opacity-25 rounded-3 p-3">
-                                <div class="h1 mb-0">{{ $openCount }}</div>
-                                <div class="small opacity-75">Open vacancies</div>
-                            </div>
-                        </div>
-                        <div class="col-6">
-                            <div class="border border-white border-opacity-25 rounded-3 p-3">
-                                <div class="h1 mb-0">{{ $positionCount }}</div>
-                                <div class="small opacity-75">Positions</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+    <section class="usa-hero site-hero" aria-label="Introduction">
+        <div class="grid-container">
+            <div class="usa-hero__callout">
+                <h1 class="usa-hero__heading">
+                    <span class="usa-hero__heading--alt">Staff Recruitment</span>
+                    Employment Opportunities
+                </h1>
+                <p>Applications are invited from suitably qualified candidates for academic, clinical and administrative positions at the {{ config('recruitment.institution') }}.</p>
+                <a class="usa-button usa-button--big margin-top-2" href="#vacancies">View current vacancies</a>
             </div>
         </div>
     </section>
-    <div class="container-xl hero-search">
-        <form method="GET" action="{{ route('home') }}" class="card card-body shadow-sm">
-            <div class="row g-2">
-                <div class="col-lg-4">
-                    <div class="input-icon">
-                        <span class="input-icon-addon"><i class="ti ti-search"></i></span>
-                        <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" class="form-control" placeholder="Job title, reference or department" aria-label="Search">
-                    </div>
-                </div>
-                <div class="col-sm-6 col-lg-3">
-                    <select name="department" class="form-select" aria-label="Department">
-                        <option value="">All departments</option>
-                        @foreach ($departments as $department)
-                            <option value="{{ $department->id }}" @selected(($filters['department'] ?? null) == $department->id)>{{ $department->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-sm-6 col-lg-2">
-                    <select name="category" class="form-select" aria-label="Staff category">
-                        <option value="">All categories</option>
-                        @foreach (\App\Enums\JobCategory::cases() as $category)
-                            <option value="{{ $category->value }}" @selected(($filters['category'] ?? null) === $category->value)>{{ $category->label() }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-sm-6 col-lg-2">
-                    <select name="type" class="form-select" aria-label="Employment type">
-                        <option value="">All types</option>
-                        @foreach (\App\Enums\EmploymentType::cases() as $type)
-                            <option value="{{ $type->value }}" @selected(($filters['type'] ?? null) === $type->value)>{{ $type->label() }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-sm-6 col-lg-1 d-grid">
-                    <button class="btn btn-primary" type="submit">Search</button>
-                </div>
-            </div>
-        </form>
-    </div>
 @endsection
 
 @section('content')
-    <div class="d-flex align-items-center justify-content-between mb-3">
-        <h2 class="mb-0">Current Vacancies</h2>
-        <span class="text-secondary small">{{ $vacancies->total() }} {{ Str::plural('vacancy', $vacancies->total()) }} found</span>
-    </div>
+    <div class="grid-row grid-gap-5">
+        <div class="desktop:grid-col-8" id="vacancies">
+            <h2 class="section-title">Current Vacancies</h2>
 
-    <div class="row g-3">
-        <div class="col-lg-8">
-            @forelse ($vacancies as $vacancy)
-                <div class="card job-card mb-3">
-                    <div class="card-body">
-                        <div class="d-flex flex-column flex-sm-row justify-content-between gap-2">
-                            <div>
-                                <h3 class="card-title mb-1">
-                                    <a href="{{ route('vacancies.show', $vacancy) }}" class="text-reset">{{ $vacancy->title }}</a>
-                                </h3>
-                                <div class="text-secondary mb-2">{{ $vacancy->department->name }}</div>
-                            </div>
-                            <div class="text-sm-end">
-                                <span class="badge bg-primary-lt">{{ $vacancy->category->label() }}</span>
-                            </div>
-                        </div>
-                        <p class="mb-2">{{ $vacancy->summary }}</p>
-                        <div class="job-meta d-flex flex-wrap gap-3">
-                            <span><i class="ti ti-hash"></i>{{ $vacancy->reference }}</span>
-                            <span><i class="ti ti-briefcase"></i>{{ $vacancy->employment_type->label() }}</span>
-                            @if ($vacancy->grade_level)
-                                <span><i class="ti ti-certificate"></i>{{ $vacancy->grade_level }}</span>
-                            @endif
-                            <span><i class="ti ti-users"></i>{{ $vacancy->positions }} {{ Str::plural('position', $vacancy->positions) }}</span>
-                            <span class="{{ $vacancy->daysLeft() <= 7 ? 'text-danger' : '' }}"><i class="ti ti-calendar-event"></i>Closes {{ $vacancy->closes_at->format('j M Y') }}</span>
+            <form method="GET" action="{{ route('home') }}#vacancies" class="vacancy-search" role="search">
+                <div class="grid-row grid-gap-2">
+                    <div class="tablet:grid-col-12 desktop:grid-col-12">
+                        <div class="usa-form-group">
+                            <label class="usa-label" for="q">Keyword</label>
+                            <input class="usa-input" id="q" name="q" type="search" value="{{ $filters['q'] ?? '' }}" placeholder="Job title, reference number or department">
                         </div>
                     </div>
-                    <div class="card-footer bg-transparent d-flex justify-content-end gap-2">
-                        <a href="{{ route('vacancies.show', $vacancy) }}" class="btn btn-outline-secondary btn-sm">View details</a>
-                        <a href="{{ route('applications.create', $vacancy) }}" class="btn btn-primary btn-sm">Apply now</a>
+                    <div class="tablet:grid-col-4">
+                        <div class="usa-form-group">
+                            <label class="usa-label" for="department">Department / unit</label>
+                            <select class="usa-select" id="department" name="department">
+                                <option value="">All departments</option>
+                                @foreach ($departments as $department)
+                                    <option value="{{ $department->id }}" @selected(($filters['department'] ?? null) == $department->id)>{{ $department->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+                    <div class="tablet:grid-col-3">
+                        <div class="usa-form-group">
+                            <label class="usa-label" for="category">Staff category</label>
+                            <select class="usa-select" id="category" name="category">
+                                <option value="">All categories</option>
+                                @foreach (\App\Enums\JobCategory::cases() as $category)
+                                    <option value="{{ $category->value }}" @selected(($filters['category'] ?? null) === $category->value)>{{ $category->label() }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+                    <div class="tablet:grid-col-3">
+                        <div class="usa-form-group">
+                            <label class="usa-label" for="type">Employment type</label>
+                            <select class="usa-select" id="type" name="type">
+                                <option value="">All types</option>
+                                @foreach (\App\Enums\EmploymentType::cases() as $type)
+                                    <option value="{{ $type->value }}" @selected(($filters['type'] ?? null) === $type->value)>{{ $type->label() }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+                    <div class="tablet:grid-col-2 display-flex flex-align-end">
+                        <button class="usa-button" type="submit">Search</button>
                     </div>
                 </div>
-            @empty
-                <div class="card">
-                    <div class="empty">
-                        <div class="empty-icon"><i class="ti ti-briefcase-off icon"></i></div>
-                        <p class="empty-title">No vacancies found</p>
-                        <p class="empty-subtitle text-secondary">
+            </form>
+
+            <p class="text-base margin-top-0">
+                {{ $vacancies->total() }} {{ Str::plural('vacancy', $vacancies->total()) }} open
+                @if (array_filter($filters))
+                    matching your search &middot; <a href="{{ route('home') }}#vacancies">clear search</a>
+                @endif
+            </p>
+
+            @if ($vacancies->isEmpty())
+                <div class="usa-alert usa-alert--info">
+                    <div class="usa-alert__body">
+                        <h3 class="usa-alert__heading">No open vacancies</h3>
+                        <p class="usa-alert__text">
                             @if (array_filter($filters))
-                                No open vacancy matches your search. <a href="{{ route('home') }}">Clear the filters</a> to see all vacancies.
+                                No open vacancy matches your search.
                             @else
-                                There are no open vacancies at the moment. Please check back later.
+                                There are no open vacancies at present. Vacancies are advertised here and on the University website when they become available.
                             @endif
                         </p>
                     </div>
                 </div>
-            @endforelse
+            @else
+                <table class="usa-table usa-table--stacked-header vacancy-table">
+                    <caption class="usa-sr-only">Current vacancies</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Position</th>
+                            <th scope="col">Reference</th>
+                            <th scope="col">Category</th>
+                            <th scope="col">Closing date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($vacancies as $vacancy)
+                            <tr>
+                                <th scope="row" data-label="Position">
+                                    <a href="{{ route('vacancies.show', $vacancy) }}" class="vacancy-table__title">{{ $vacancy->title }}</a>
+                                    <span class="vacancy-table__meta">{{ $vacancy->department->name }} &middot; {{ $vacancy->employment_type->label() }}@if ($vacancy->grade_level) &middot; {{ $vacancy->grade_level }}@endif</span>
+                                </th>
+                                <td data-label="Reference" class="vacancy-table__ref">{{ $vacancy->reference }}</td>
+                                <td data-label="Category">{{ $vacancy->category->label() }}</td>
+                                <td data-label="Closing date" class="text-no-wrap">
+                                    <span class="{{ $vacancy->daysLeft() <= 7 ? 'closing-soon' : '' }}">{{ $vacancy->closes_at->format('j M Y') }}</span>
+                                    @if ($vacancy->daysLeft() <= 7)
+                                        <span class="vacancy-table__meta">{{ $vacancy->daysLeft() === 0 ? 'Closes today' : $vacancy->daysLeft().' '.Str::plural('day', $vacancy->daysLeft()).' left' }}</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
 
-            {{ $vacancies->links() }}
+                {{ $vacancies->links('partials.usa-pagination') }}
+            @endif
         </div>
 
-        <div class="col-lg-4">
-            <div class="card mb-3">
-                <div class="card-header"><h3 class="card-title"><i class="ti ti-list-check me-1"></i> How to apply</h3></div>
-                <div class="card-body">
-                    <ol class="ps-3 mb-0">
-                        <li class="mb-2">Choose a vacancy and read the requirements carefully.</li>
-                        <li class="mb-2">Prepare your CV and your credentials scanned into <strong>one PDF</strong>, plus a recent passport photograph.</li>
-                        <li class="mb-2">Complete the online form and submit. You will receive an application number by email.</li>
-                        <li>Shortlisted candidates will be notified by email for the next stage, which may include a Computer-Based Test.</li>
-                    </ol>
+        <aside class="desktop:grid-col-4">
+            <section class="side-panel" id="how-to-apply">
+                <h2>How to apply</h2>
+                <ol class="usa-process-list">
+                    <li class="usa-process-list__item">
+                        <h3 class="usa-process-list__heading">Select a vacancy</h3>
+                        <p class="margin-top-05">Read the job description and requirements in full.</p>
+                    </li>
+                    <li class="usa-process-list__item">
+                        <h3 class="usa-process-list__heading">Prepare your documents</h3>
+                        <p class="margin-top-05">Your CV and all credentials, each as one PDF, and a recent passport photograph.</p>
+                    </li>
+                    <li class="usa-process-list__item">
+                        <h3 class="usa-process-list__heading">Submit the online form</h3>
+                        <p class="margin-top-05">You will receive an application number by email.</p>
+                    </li>
+                    <li class="usa-process-list__item">
+                        <h3 class="usa-process-list__heading">Await shortlisting</h3>
+                        <p class="margin-top-05">Shortlisted candidates are contacted by email for screening, which may include a Computer-Based Test.</p>
+                    </li>
+                </ol>
+            </section>
+
+            <section class="side-panel">
+                <h2>Already applied?</h2>
+                <p>Use your application number and email address to see the status of your application and any notice from the University.</p>
+                <a href="{{ route('status.show') }}" class="usa-button usa-button--outline width-full">Check application status</a>
+            </section>
+
+            <div class="usa-alert usa-alert--warning usa-alert--slim">
+                <div class="usa-alert__body">
+                    <p class="usa-alert__text">The University does not charge any fee at any stage of recruitment.</p>
                 </div>
             </div>
-            <div class="card mb-3">
-                <div class="card-body">
-                    <h3 class="card-title"><i class="ti ti-file-search me-1"></i> Already applied?</h3>
-                    <p class="text-secondary">Use your application number and email address to see your status and any notices from the University.</p>
-                    <a href="{{ route('status.show') }}" class="btn btn-outline-primary w-100">Check application status</a>
-                </div>
-            </div>
-            <div class="alert alert-warning mb-0">
-                <div class="d-flex">
-                    <i class="ti ti-shield-check icon alert-icon"></i>
-                    <div>The University does not charge any fee at any stage of recruitment. Beware of fraudsters.</div>
-                </div>
-            </div>
-        </div>
+        </aside>
     </div>
+@endsection
+
+@section('after-content')
+    <section class="institution-band">
+        <div class="grid-row">
+            <div class="tablet:grid-col-6">
+                <img src="{{ asset('images/campus/university-management.jpg') }}" alt="University officials">
+            </div>
+            <div class="tablet:grid-col-6 institution-band__text">
+                <h2>The recruitment process</h2>
+                <p>Every application is received and reviewed through this portal by the Office of the Registrar. Candidates are assessed on the requirements published for each position.</p>
+                <ol class="institution-band__steps">
+                    <li>Application and screening</li>
+                    <li>Computer-Based Test, where required</li>
+                    <li>Interview</li>
+                    <li>Offer of appointment</li>
+                </ol>
+            </div>
+        </div>
+    </section>
 @endsection

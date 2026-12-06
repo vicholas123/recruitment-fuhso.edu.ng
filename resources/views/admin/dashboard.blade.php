@@ -9,19 +9,16 @@
 @section('content')
     <div class="row row-deck row-cards mb-3">
         @foreach ([
-            ['label' => 'Open vacancies', 'value' => $openVacancies, 'icon' => 'ti-briefcase', 'color' => 'bg-primary'],
-            ['label' => 'Draft vacancies', 'value' => $draftVacancies, 'icon' => 'ti-file-pencil', 'color' => 'bg-secondary'],
-            ['label' => 'Total applications', 'value' => $totalApplications, 'icon' => 'ti-users', 'color' => 'bg-azure'],
-            ['label' => 'Applications (last 7 days)', 'value' => $newApplications, 'icon' => 'ti-calendar-event', 'color' => 'bg-green'],
+            ['label' => 'Open vacancies', 'value' => $openVacancies],
+            ['label' => 'Draft vacancies', 'value' => $draftVacancies],
+            ['label' => 'Total applications', 'value' => $totalApplications],
+            ['label' => 'Applications in the last 7 days', 'value' => $newApplications],
         ] as $stat)
             <div class="col-sm-6 col-lg-3">
-                <div class="card card-sm">
-                    <div class="card-body d-flex align-items-center gap-3">
-                        <span class="stat-icon {{ $stat['color'] }} text-white avatar"><i class="ti {{ $stat['icon'] }}"></i></span>
-                        <div>
-                            <div class="h2 mb-0">{{ number_format($stat['value']) }}</div>
-                            <div class="text-secondary small">{{ $stat['label'] }}</div>
-                        </div>
+                <div class="card card-sm stat-tile">
+                    <div class="card-body">
+                        <div class="text-secondary small text-uppercase">{{ $stat['label'] }}</div>
+                        <div class="h2 mb-0 mt-1">{{ number_format($stat['value']) }}</div>
                     </div>
                 </div>
             </div>
@@ -35,7 +32,7 @@
                 <div class="list-group list-group-flush">
                     @foreach (\App\Enums\ApplicationStatus::cases() as $status)
                         <a href="{{ route('admin.applications.index', ['status' => $status->value]) }}" class="list-group-item list-group-item-action d-flex justify-content-between">
-                            <span><span class="badge {{ $status->badge() }} me-2">&nbsp;</span>{{ $status->label() }}</span>
+                            <span>{{ $status->label() }}</span>
                             <strong>{{ $statusCounts[$status->value] }}</strong>
                         </a>
                     @endforeach

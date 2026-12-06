@@ -5,77 +5,71 @@
 @endpush
 
 @section('header-right')
-    <div class="d-flex align-items-center gap-3">
-        <span class="small text-secondary d-none d-sm-inline" data-save-status></span>
-        <div class="cbt-timer" data-timer data-seconds="{{ $attempt->secondsLeft() }}"><i class="ti ti-clock"></i> <span>--:--</span></div>
+    <div class="display-flex flex-align-center" style="gap: 1rem">
+        <span class="text-base font-sans-2xs" data-save-status></span>
+        <div class="cbt-timer" data-timer data-seconds="{{ $attempt->secondsLeft() }}" aria-label="Time remaining"><span>--:--</span></div>
     </div>
 @endsection
 
 @section('content')
-    <div id="cbt" class="cbt-protected" data-answer-url="{{ route('cbt.answer', $token) }}" data-total="{{ $questions->count() }}">
-        <div class="card" data-fullscreen-gate hidden>
-            <div class="card-body text-center py-5">
-                <i class="ti ti-maximize text-primary" style="font-size: 3rem"></i>
-                <h2 class="mt-3">Full screen is required</h2>
-                <p class="text-secondary mb-4">The test must be taken in full screen. The questions are hidden whenever you leave full screen, and your timer keeps running.</p>
-                <button type="button" class="btn btn-primary btn-lg" data-enter-fullscreen><i class="ti ti-maximize me-1"></i> Enter full screen and continue</button>
+    <div id="cbt" class="cbt-protected" data-answer-url="{{ route('cbt.answer', $token) }}">
+        <section class="cbt-panel" data-fullscreen-gate hidden>
+            <div class="cbt-panel__header">Full screen is required</div>
+            <div class="cbt-panel__body">
+                <p class="margin-top-0">The test must be taken in full screen. The questions are hidden whenever you leave full screen, and your timer keeps running.</p>
+                <button type="button" class="usa-button usa-button--big" data-enter-fullscreen>Enter full screen and continue</button>
             </div>
-        </div>
-        <div class="row g-3" data-cbt-content>
-            <div class="col-lg-8">
+        </section>
+
+        <div class="grid-row grid-gap-4" data-cbt-content>
+            <div class="desktop:grid-col-8">
                 @foreach ($questions as $index => $question)
-                    <div class="card" data-question="{{ $index }}" data-question-id="{{ $question->id }}" @if ($index > 0) hidden @endif>
-                        <div class="card-header">
-                            <h3 class="card-title">Question {{ $index + 1 }} of {{ $questions->count() }}</h3>
-                        </div>
-                        <div class="card-body">
-                            <div class="fs-3 mb-4">{!! nl2br(e($question->body)) !!}</div>
-                            <div class="d-grid gap-2">
+                    <section class="cbt-panel" data-question="{{ $index }}" data-question-id="{{ $question->id }}" @if ($index > 0) hidden @endif>
+                        <div class="cbt-panel__header">Question {{ $index + 1 }} of {{ $questions->count() }}</div>
+                        <div class="cbt-panel__body">
+                            <p class="cbt-question">{!! nl2br(e($question->body)) !!}</p>
+                            <fieldset class="usa-fieldset">
+                                <legend class="usa-sr-only">Options for question {{ $index + 1 }}</legend>
                                 @foreach ($question->options as $optionIndex => $option)
-                                    <label class="cbt-option d-flex align-items-start gap-2">
-                                        <input type="radio" class="form-check-input mt-1" name="q{{ $question->id }}" value="{{ $option->id }}" @checked(($answers[$question->id] ?? null) === $option->id)>
-                                        <span><strong class="me-1">{{ chr(65 + $optionIndex) }}.</strong> {{ $option->body }}</span>
-                                    </label>
+                                    <div class="usa-radio">
+                                        <input class="usa-radio__input usa-radio__input--tile" id="q{{ $question->id }}-o{{ $option->id }}" type="radio" name="q{{ $question->id }}" value="{{ $option->id }}" @checked(($answers[$question->id] ?? null) === $option->id)>
+                                        <label class="usa-radio__label" for="q{{ $question->id }}-o{{ $option->id }}"><strong>{{ chr(65 + $optionIndex) }}.</strong> {{ $option->body }}</label>
+                                    </div>
                                 @endforeach
-                            </div>
+                            </fieldset>
                         </div>
-                        <div class="card-footer d-flex justify-content-between">
-                            <button type="button" class="btn btn-outline-secondary" data-prev @disabled($index === 0)><i class="ti ti-chevron-left"></i> Previous</button>
+                        <div class="cbt-panel__footer">
+                            <button type="button" class="usa-button usa-button--outline" data-prev @disabled($index === 0)>Previous</button>
                             @if ($index < $questions->count() - 1)
-                                <button type="button" class="btn btn-primary" data-next>Next <i class="ti ti-chevron-right"></i></button>
+                                <button type="button" class="usa-button" data-next>Next</button>
                             @else
-                                <button type="button" class="btn btn-success" data-open-submit>Finish and submit</button>
+                                <button type="button" class="usa-button" data-open-submit>Finish and submit</button>
                             @endif
                         </div>
-                    </div>
+                    </section>
                 @endforeach
             </div>
 
-            <div class="col-lg-4">
-                <div class="card mb-3">
-                    <div class="card-body">
-                        <div class="text-secondary small">Candidate</div>
-                        <div class="fw-semibold">{{ $application->fullName() }}</div>
-                        <div class="small text-secondary">{{ $application->application_number }}</div>
+            <aside class="desktop:grid-col-4">
+                <section class="cbt-panel">
+                    <div class="cbt-panel__header">Candidate</div>
+                    <div class="cbt-panel__body">
+                        <strong>{{ $application->fullName() }}</strong><br>
+                        <span class="text-base">{{ $application->application_number }}</span>
                     </div>
-                </div>
-                <div class="card">
-                    <div class="card-header d-flex justify-content-between">
-                        <h3 class="card-title">Questions</h3>
-                        <span class="small text-secondary"><span data-answered-count>0</span> / {{ $questions->count() }} answered</span>
-                    </div>
-                    <div class="card-body">
-                        <div class="d-flex flex-wrap gap-2">
+                </section>
+                <section class="cbt-panel">
+                    <div class="cbt-panel__header">Questions &middot; <span data-answered-count>0</span> of {{ $questions->count() }} answered</div>
+                    <div class="cbt-panel__body">
+                        <div class="cbt-nav">
                             @foreach ($questions as $index => $question)
-                                <button type="button" class="btn btn-outline-secondary cbt-nav-btn" data-goto="{{ $index }}">{{ $index + 1 }}</button>
+                                <button type="button" class="cbt-nav-btn" data-goto="{{ $index }}" aria-label="Go to question {{ $index + 1 }}">{{ $index + 1 }}</button>
                             @endforeach
                         </div>
+                        <button type="button" class="usa-button width-full margin-top-3" data-open-submit>Submit test</button>
                     </div>
-                    <div class="card-footer">
-                        <button type="button" class="btn btn-success w-100" data-open-submit><i class="ti ti-send me-1"></i> Submit test</button>
-                    </div>
-                </div>
-            </div>
+                </section>
+            </aside>
         </div>
     </div>
 
@@ -83,19 +77,12 @@
         @csrf
     </form>
 
-    <div class="modal fade" id="submit-modal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header"><h5 class="modal-title">Submit your test?</h5></div>
-                <div class="modal-body">
-                    <p class="mb-1">You have answered <strong data-answered-count>0</strong> of {{ $questions->count() }} questions.</p>
-                    <p class="mb-0 text-secondary">After submitting you cannot change any answer.</p>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-link" data-bs-dismiss="modal">Return to test</button>
-                    <button type="submit" form="submit-form" class="btn btn-success">Yes, submit</button>
-                </div>
-            </div>
+    <dialog class="cbt-dialog" id="submit-dialog" aria-labelledby="submit-dialog-title">
+        <h2 id="submit-dialog-title" class="margin-top-0">Submit your test?</h2>
+        <p>You have answered <strong data-answered-count>0</strong> of {{ $questions->count() }} questions. After submitting you cannot change any answer.</p>
+        <div class="display-flex flex-justify-end" style="gap: .5rem">
+            <button type="button" class="usa-button usa-button--outline" data-close-dialog>Return to test</button>
+            <button type="submit" form="submit-form" class="usa-button">Yes, submit</button>
         </div>
-    </div>
+    </dialog>
 @endsection

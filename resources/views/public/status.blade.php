@@ -1,64 +1,71 @@
 @extends('layouts.public', ['title' => 'Application Status', 'hideErrorSummary' => true])
 
-@section('content')
-    <div class="row justify-content-center">
-        <div class="col-lg-8">
-            @if (! $application)
-                <div class="card">
-                    <div class="card-header"><h3 class="card-title"><i class="ti ti-file-search me-1"></i> Check Application Status</h3></div>
-                    <form method="POST" action="{{ route('status.lookup') }}" class="card-body">
-                        @csrf
-                        <p class="text-secondary">Enter the application number in your confirmation email and the email address you applied with.</p>
-                        <div class="row">
-                            <x-form.input class="col-md-6" name="application_number" label="Application number" placeholder="FUHSO-REC-26-00001" required />
-                            <x-form.input class="col-md-6" name="email" type="email" label="Email address" required />
-                        </div>
-                        <button type="submit" class="btn btn-primary">Check status</button>
-                    </form>
-                </div>
-            @else
-                <div class="card mb-3">
-                    <div class="card-body">
-                        <div class="d-flex flex-column flex-sm-row justify-content-between gap-2">
-                            <div>
-                                <div class="text-secondary small">{{ $application->application_number }}</div>
-                                <h2 class="mb-1">{{ $application->fullName() }}</h2>
-                                <div class="text-secondary">{{ $application->vacancy->title }} &middot; {{ $application->vacancy->reference }}</div>
-                            </div>
-                            <div class="text-sm-end">
-                                <div class="small text-secondary mb-1">Current status</div>
-                                <span class="badge {{ $application->status->badge() }} fs-5">{{ $application->status->label() }}</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="card-footer d-flex justify-content-between small text-secondary">
-                        <span>Applied {{ $application->created_at->format('j F Y') }}</span>
-                        <form method="POST" action="{{ route('status.clear') }}">
-                            @csrf
-                            <button class="btn btn-link btn-sm p-0">Check another application</button>
-                        </form>
-                    </div>
-                </div>
+@php
+    $statusClass = match ($application?->status) {
+        \App\Enums\ApplicationStatus::Offered => 'status-tag--success',
+        \App\Enums\ApplicationStatus::Unsuccessful => 'status-tag--danger',
+        default => '',
+    };
+@endphp
 
-                <div class="card">
-                    <div class="card-header"><h3 class="card-title"><i class="ti ti-mail me-1"></i> Notices from the University</h3></div>
-                    <div class="list-group list-group-flush">
-                        @forelse ($application->messages as $message)
-                            <div class="list-group-item">
-                                <div class="d-flex justify-content-between mb-1">
-                                    <strong>{{ $message->subject }}</strong>
-                                    <span class="text-secondary small">{{ $message->created_at->format('j M Y, g:i a') }}</span>
-                                </div>
-                                <div>{!! nl2br(e($message->body)) !!}</div>
-                                @if ($message->status_set === \App\Enums\ApplicationStatus::CbtInvited)
-                                    <div class="small text-secondary mt-2"><i class="ti ti-info-circle"></i> Your personal CBT link was sent to your email address. It is not shown here for security.</div>
-                                @endif
-                            </div>
-                        @empty
-                            <div class="list-group-item text-secondary">No notices yet. Your application is being processed; you will be contacted by email if you are shortlisted.</div>
-                        @endforelse
+@section('breadcrumb')
+    <li class="usa-breadcrumb__list-item usa-current" aria-current="page"><span>Application status</span></li>
+@endsection
+
+@section('page-title', 'Application Status')
+@section('page-lead', 'View the progress of your application and any notice sent to you by the University.')
+
+@section('content')
+    <div class="grid-row">
+        <div class="desktop:grid-col-8">
+            @if (! $application)
+                <form method="POST" action="{{ route('status.lookup') }}" class="usa-form usa-form--large">
+                    @csrf
+                    <fieldset class="usa-fieldset form-section">
+                        <legend class="usa-legend">Find your application</legend>
+                        <x-usa.input name="application_number" label="Application number" hint="As shown in your confirmation email, for example FUHSO-REC-26-00001" required />
+                        <x-usa.input name="email" type="email" label="Email address used to apply" required />
+                        <button type="submit" class="usa-button margin-top-3">Check status</button>
+                    </fieldset>
+                </form>
+            @else
+                <section class="side-panel">
+                    <div class="grid-row grid-gap">
+                        <div class="tablet:grid-col-8">
+                            <p class="margin-0 text-base">{{ $application->application_number }}</p>
+                            <h2 class="margin-y-05">{{ $application->fullName() }}</h2>
+                            <p class="margin-0">{{ $application->vacancy->title }} &middot; Ref. {{ $application->vacancy->reference }}</p>
+                            <p class="margin-0 text-base">Applied on {{ $application->created_at->format('j F Y') }}</p>
+                        </div>
+                        <div class="tablet:grid-col-4 tablet:text-right margin-top-2 tablet:margin-top-0">
+                            <p class="margin-0 text-base">Current stage</p>
+                            <span class="usa-tag status-tag {{ $statusClass }}">{{ $application->status->label() }}</span>
+                        </div>
                     </div>
-                </div>
+                </section>
+
+                <h2 class="section-title">Notices from the University</h2>
+                @if ($application->messages->isEmpty())
+                    <p>No notice has been sent yet. Your application is being processed; you will be contacted by email if you are shortlisted.</p>
+                @else
+                    <ul class="notice-list">
+                        @foreach ($application->messages as $message)
+                            <li>
+                                <span class="notice-list__date">{{ $message->created_at->format('j F Y, g:i a') }}</span>
+                                <h3 class="margin-y-05">{{ $message->subject }}</h3>
+                                <p class="margin-0">{!! nl2br(e($message->body)) !!}</p>
+                                @if ($message->status_set === \App\Enums\ApplicationStatus::CbtInvited)
+                                    <p class="text-base margin-bottom-0">Your personal CBT link was sent to your email address. For security it is not shown here.</p>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+
+                <form method="POST" action="{{ route('status.clear') }}" class="margin-top-3">
+                    @csrf
+                    <button class="usa-button usa-button--unstyled">Check another application</button>
+                </form>
             @endif
         </div>
     </div>

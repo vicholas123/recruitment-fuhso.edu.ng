@@ -1,54 +1,55 @@
 @extends('layouts.cbt', ['title' => $exam->title])
 
 @section('content')
-    <div class="row justify-content-center">
-        <div class="col-lg-8">
-            <div class="card">
-                <div class="card-header">
-                    <div>
-                        <h2 class="card-title mb-0">{{ $exam->title }}</h2>
-                        <div class="text-secondary small">{{ $application->vacancy->title }} &middot; {{ $application->vacancy->reference }}</div>
-                    </div>
-                </div>
-                <div class="card-body">
-                    <div class="row g-3 mb-4">
-                        <div class="col-sm-6"><div class="text-secondary small">Candidate</div><div class="fw-semibold">{{ $application->fullName() }}</div></div>
-                        <div class="col-sm-6"><div class="text-secondary small">Application number</div><div class="fw-semibold">{{ $application->application_number }}</div></div>
-                        <div class="col-sm-4"><div class="text-secondary small">Duration</div><div class="fw-semibold"><i class="ti ti-clock"></i> {{ $exam->duration_minutes }} minutes</div></div>
-                        <div class="col-sm-4"><div class="text-secondary small">Questions</div><div class="fw-semibold">{{ $exam->questionCount() }}</div></div>
-                        <div class="col-sm-4"><div class="text-secondary small">Available</div><div class="fw-semibold small">{{ $exam->available_from->format('j M Y, g:i a') }} &ndash; {{ $exam->available_until->format('j M Y, g:i a') }}</div></div>
-                    </div>
+    <div class="grid-row flex-justify-center">
+        <div class="desktop:grid-col-8">
+            <section class="cbt-panel">
+                <div class="cbt-panel__header">{{ $exam->title }}</div>
+                <div class="cbt-panel__body">
+                    <dl class="detail-list margin-bottom-3">
+                        <div><dt>Position</dt><dd>{{ $application->vacancy->title }} ({{ $application->vacancy->reference }})</dd></div>
+                        <div><dt>Candidate</dt><dd>{{ $application->fullName() }}</dd></div>
+                        <div><dt>Application number</dt><dd>{{ $application->application_number }}</dd></div>
+                        <div><dt>Duration</dt><dd>{{ $exam->duration_minutes }} minutes</dd></div>
+                        <div><dt>Number of questions</dt><dd>{{ $exam->questionCount() }}</dd></div>
+                        <div><dt>Test window</dt><dd>{{ $exam->available_from->format('j M Y, g:i a') }} to {{ $exam->available_until->format('j M Y, g:i a') }}</dd></div>
+                    </dl>
 
                     @if ($exam->instructions)
-                        <h3>Instructions</h3>
-                        <div class="mb-4">{!! nl2br(e($exam->instructions)) !!}</div>
+                        <h2 class="font-serif-md margin-bottom-1">Instructions</h2>
+                        <p class="margin-top-0">{!! nl2br(e($exam->instructions)) !!}</p>
                     @endif
+                    <div class="usa-alert usa-alert--info usa-alert--slim">
+                        <div class="usa-alert__body">
+                            <p class="usa-alert__text">The test runs in full screen and can only be taken on the device you start it on. Copying and pasting are disabled.</p>
+                        </div>
+                    </div>
 
                     @if (! $exam->isAvailableNow())
-                        <div class="alert alert-warning mb-0">
-                            <div class="d-flex"><i class="ti ti-clock icon alert-icon"></i>
-                                <div>
+                        <div class="usa-alert usa-alert--warning margin-top-3">
+                            <div class="usa-alert__body">
+                                <p class="usa-alert__text">
                                     @if (now()->lt($exam->available_from) || ! $exam->is_active)
                                         This test is not open yet. Please return at the scheduled time.
                                     @else
                                         This test closed on {{ $exam->available_until->format('j F Y, g:i a') }}.
                                     @endif
-                                </div>
+                                </p>
                             </div>
                         </div>
                     @else
-                        <form method="POST" action="{{ route('cbt.start', $token) }}" data-confirm="The timer will start now and cannot be paused. Start the test?">
+                        <form method="POST" action="{{ route('cbt.start', $token) }}" data-confirm="The timer will start now and cannot be paused. Start the test?" class="maxw-none">
                             @csrf
-                            <x-form.input name="application_number" label="Confirm your application number to begin" required autocomplete="off" />
-                            <label class="form-check mb-3">
-                                <input type="checkbox" name="confirm" value="1" class="form-check-input" required>
-                                <span class="form-check-label">I have read the instructions and I am the candidate named above.</span>
-                            </label>
-                            <button type="submit" class="btn btn-primary btn-lg w-100"><i class="ti ti-player-play me-1"></i> Start test</button>
+                            <x-usa.input name="application_number" label="Confirm your application number to begin" required autocomplete="off" />
+                            <div class="usa-checkbox margin-top-2">
+                                <input class="usa-checkbox__input" id="confirm" type="checkbox" name="confirm" value="1" required>
+                                <label class="usa-checkbox__label" for="confirm">I have read the instructions and I am the candidate named above.</label>
+                            </div>
+                            <button type="submit" class="usa-button usa-button--big margin-top-3">Start test</button>
                         </form>
                     @endif
                 </div>
-            </div>
+            </section>
         </div>
     </div>
 @endsection

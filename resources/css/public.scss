@@ -1,0 +1,662 @@
+@use "uswds-core" with (
+    $theme-image-path: "@uswds-assets/img",
+    $theme-font-path: "@uswds-assets/fonts",
+    $theme-show-notifications: false,
+    $theme-show-compile-warnings: false,
+    $theme-font-type-serif: "merriweather",
+    $theme-font-type-sans: "source-sans-pro",
+    $theme-font-role-heading: "serif",
+    $theme-font-role-ui: "sans",
+    $theme-font-role-body: "sans",
+    $theme-body-font-size: "sm",
+    $theme-grid-container-max-width: "widescreen",
+    $theme-color-primary-family: "violet-warm",
+    $theme-color-primary-lighter: #f1e9f5,
+    $theme-color-primary-light: #b98fcd,
+    $theme-color-primary: #753991,
+    $theme-color-primary-vivid: #6a2d86,
+    $theme-color-primary-dark: #5a2b70,
+    $theme-color-primary-darker: #3d1c4d,
+    $theme-color-secondary: #ecad0a,
+    $theme-color-secondary-dark: #b98500,
+    $theme-color-base-ink: #1b1b1b,
+    $theme-header-min-width: "desktop",
+    $theme-header-max-width: "widescreen",
+    $theme-footer-max-width: "widescreen",
+    $theme-identifier-max-width: "widescreen",
+    $theme-button-border-radius: "sm",
+    $theme-input-max-width: "none"
+);
+
+@forward "uswds";
+
+$fuhso-purple: #753991;
+$fuhso-purple-dark: #5a2b70;
+$fuhso-purple-darker: #3d1c4d;
+$fuhso-gold: #ecad0a;
+$ink: #1b1b1b;
+$rule: #dfe1e2;
+
+[hidden] {
+    display: none !important;
+}
+
+body {
+    color: $ink;
+}
+
+.official-strip {
+    background: #f0f0f0;
+    border-bottom: 1px solid $rule;
+    font-size: 0.8rem;
+    padding: 0.35rem 0;
+
+    &__crest {
+        height: 1rem;
+        margin-right: 0.4rem;
+        vertical-align: -0.15rem;
+    }
+}
+
+.site-header.usa-header--extended {
+    border-bottom: 4px solid $fuhso-purple;
+
+    .usa-navbar {
+        border-bottom: 0;
+    }
+
+    .usa-nav {
+        border-top: 1px solid $rule;
+    }
+
+    .usa-nav__primary > .usa-nav__primary-item > a {
+        font-weight: 700;
+    }
+}
+
+.site-logo.usa-logo {
+    max-width: none;
+}
+
+.site-logo {
+    margin-top: 1.25rem;
+    margin-bottom: 1.25rem;
+
+    a {
+        align-items: center;
+        color: $ink;
+        display: flex;
+        gap: 0.9rem;
+        text-decoration: none;
+    }
+
+    &__crest {
+        height: 4rem;
+        width: auto;
+    }
+
+    &__name {
+        color: $fuhso-purple-darker;
+        display: block;
+        font-family: "Merriweather Web", Georgia, serif;
+        font-size: 1.15rem;
+        font-weight: 700;
+        line-height: 1.25;
+    }
+
+    &__unit {
+        color: #565c65;
+        display: block;
+        font-size: 0.85rem;
+        letter-spacing: 0.02em;
+        margin-top: 0.2rem;
+        text-transform: uppercase;
+    }
+}
+
+@media (max-width: 63.99em) {
+    .site-logo {
+        &__crest {
+            height: 2.75rem;
+        }
+
+        &__name {
+            font-size: 0.95rem;
+        }
+
+        &__unit {
+            display: none;
+        }
+    }
+
+    .site-footer .usa-footer__primary-content {
+        margin-bottom: 1.5rem;
+    }
+
+    .site-footer .usa-footer__primary-link {
+        padding-top: 0.75rem;
+    }
+}
+
+.usa-hero.site-hero {
+    background-image: linear-gradient(rgba(29, 13, 37, 0.35), rgba(29, 13, 37, 0.35)), url("/images/campus/laboratory-session.jpg");
+    background-position: center 35%;
+    padding-bottom: 4rem;
+    padding-top: 4rem;
+
+    .usa-hero__callout {
+        background-color: $fuhso-purple-darker;
+        border-top: 4px solid $fuhso-gold;
+        max-width: 30rem;
+    }
+
+    .usa-hero__heading {
+        color: #fff;
+        font-size: 1.9rem;
+        line-height: 1.25;
+    }
+
+    .usa-hero__heading--alt {
+        color: $fuhso-gold;
+        font-family: "Source Sans Pro Web", sans-serif;
+        font-size: 0.85rem;
+        letter-spacing: 0.08em;
+        margin-bottom: 0.5rem;
+        text-transform: uppercase;
+    }
+}
+
+.page-heading {
+    background: #f7f4f9;
+    border-bottom: 1px solid $rule;
+    padding: 1.75rem 0 2rem;
+
+    .usa-breadcrumb {
+        background: transparent;
+        padding: 0 0 0.75rem;
+    }
+
+    &__title {
+        color: $fuhso-purple-darker;
+        font-size: 2rem;
+        line-height: 1.2;
+        margin: 0;
+    }
+
+    &__lead {
+        color: #3d4551;
+        font-size: 1.05rem;
+        margin: 0.6rem 0 0;
+        max-width: 48rem;
+    }
+}
+
+.section-title {
+    border-bottom: 2px solid $fuhso-purple;
+    color: $fuhso-purple-darker;
+    font-size: 1.35rem;
+    margin: 0 0 1.25rem;
+    padding-bottom: 0.5rem;
+}
+
+.vacancy-search .usa-form-group + .usa-form-group,
+.vacancy-search .grid-row > div {
+    margin-bottom: 0.75rem;
+}
+
+.vacancy-search {
+    background: #f7f4f9;
+    border: 1px solid $rule;
+    margin-bottom: 1.5rem;
+    padding: 1.25rem;
+
+    .usa-form-group {
+        margin-top: 0;
+    }
+
+    .usa-label {
+        font-weight: 700;
+        margin-top: 0;
+    }
+
+    .usa-button {
+        margin-top: 0;
+        width: 100%;
+    }
+}
+
+.vacancy-table {
+    font-size: 0.95rem;
+    margin-top: 0;
+    width: 100%;
+
+    thead th {
+        background: $fuhso-purple-darker !important;
+        color: #fff !important;
+        font-size: 0.8rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    td,
+    tbody th {
+        background: #fff;
+        vertical-align: top;
+    }
+
+    &__title {
+        color: $fuhso-purple-dark;
+        font-family: "Merriweather Web", Georgia, serif;
+        font-weight: 700;
+    }
+
+    &__meta {
+        color: #565c65;
+        display: block;
+        font-size: 0.85rem;
+        margin-top: 0.2rem;
+    }
+
+    &__ref {
+        font-family: "Roboto Mono Web", monospace;
+        font-size: 0.8rem;
+        white-space: nowrap;
+    }
+}
+
+.closing-soon {
+    color: #b50909;
+    font-weight: 700;
+}
+
+.side-panel {
+    border: 1px solid $rule;
+    border-top: 4px solid $fuhso-purple;
+    margin-bottom: 1.5rem;
+    padding: 1.25rem;
+
+    h2 {
+        color: $fuhso-purple-darker;
+        font-size: 1.1rem;
+        margin-top: 0;
+    }
+
+    .usa-process-list__heading {
+        font-family: "Source Sans Pro Web", sans-serif;
+        font-size: 1rem;
+    }
+
+    .usa-process-list__item {
+        padding-bottom: 1.25rem;
+    }
+
+    .usa-process-list__item::before {
+        border-color: $fuhso-purple;
+        color: $fuhso-purple-darker;
+    }
+}
+
+.institution-band {
+    background: $fuhso-purple-darker;
+    color: #fff;
+
+    img {
+        display: block;
+        height: 100%;
+        min-height: 16rem;
+        object-fit: cover;
+        width: 100%;
+    }
+
+    &__text {
+        padding: 2.5rem 2rem;
+
+        h2 {
+            color: #fff;
+            font-size: 1.5rem;
+            margin-top: 0;
+        }
+
+        p {
+            color: rgba(255, 255, 255, 0.85);
+            line-height: 1.6;
+        }
+    }
+
+    &__steps {
+        counter-reset: step;
+        list-style: none;
+        margin: 1.5rem 0 0;
+        padding: 0;
+
+        li {
+            align-items: center;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            counter-increment: step;
+            display: flex;
+            font-weight: 700;
+            gap: 0.9rem;
+            padding: 0.75rem 0;
+
+            &::before {
+                border: 2px solid $fuhso-gold;
+                border-radius: 50%;
+                content: counter(step);
+                display: inline-flex;
+                flex: 0 0 2rem;
+                height: 2rem;
+                justify-content: center;
+                align-items: center;
+            }
+        }
+    }
+}
+
+.detail-list {
+    margin: 0;
+
+    div {
+        border-bottom: 1px solid $rule;
+        display: flex;
+        gap: 1rem;
+        justify-content: space-between;
+        padding: 0.55rem 0;
+    }
+
+    dt {
+        color: #565c65;
+    }
+
+    dd {
+        font-weight: 700;
+        margin: 0;
+        text-align: right;
+    }
+}
+
+.usa-prose.job-prose {
+    p {
+        max-width: none;
+    }
+
+    h2 {
+        border-bottom: 1px solid $rule;
+        color: $fuhso-purple-darker;
+        font-size: 1.25rem;
+        padding-bottom: 0.4rem;
+    }
+}
+
+.usa-fieldset.form-section {
+    border: 1px solid $rule;
+    margin-bottom: 1.5rem;
+    padding: 0 1.5rem 1.5rem;
+
+    .usa-legend {
+        background: $fuhso-purple-darker;
+        color: #fff;
+        font-family: "Merriweather Web", Georgia, serif;
+        font-size: 1rem;
+        font-weight: 700;
+        margin: 0 -1.5rem 0.5rem;
+        max-width: none;
+        padding: 0.7rem 1.5rem;
+        width: calc(100% + 3rem);
+    }
+}
+
+.application-number {
+    border: 2px dashed $fuhso-purple;
+    color: $fuhso-purple-darker;
+    display: inline-block;
+    font-family: "Roboto Mono Web", monospace;
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    margin: 0.5rem 0 1rem;
+    padding: 0.75rem 1.5rem;
+}
+
+.status-tag {
+    background: $fuhso-purple;
+    font-size: 0.95rem;
+    padding: 0.35rem 0.75rem;
+
+    &--success {
+        background: #00a91c;
+    }
+
+    &--danger {
+        background: #b50909;
+    }
+}
+
+.notice-list {
+    border-top: 1px solid $rule;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+
+    li {
+        border-bottom: 1px solid $rule;
+        padding: 1rem 0;
+    }
+
+    &__date {
+        color: #565c65;
+        font-size: 0.85rem;
+    }
+}
+
+.site-footer {
+    .usa-footer__return-to-top {
+        padding-bottom: 1.25rem;
+        padding-top: 1.25rem;
+    }
+
+    .usa-footer__primary-section {
+        background: $fuhso-purple-darker;
+        border-top: 4px solid $fuhso-gold;
+        color: #fff;
+        padding: 2.5rem 0 1.5rem;
+    }
+
+    .usa-footer__primary-link {
+        color: $fuhso-gold;
+        font-family: "Source Sans Pro Web", sans-serif;
+        font-size: 0.85rem;
+        letter-spacing: 0.08em;
+        margin-top: 0;
+        padding: 0 0 0.5rem;
+        text-transform: uppercase;
+    }
+
+    .usa-footer__secondary-link {
+        margin-left: 0;
+        margin-top: 0.6rem;
+
+        a {
+            color: #fff;
+            text-decoration: none;
+
+            &:hover {
+                text-decoration: underline;
+            }
+        }
+    }
+
+    &__address {
+        color: rgba(255, 255, 255, 0.85);
+        font-style: normal;
+        line-height: 1.7;
+
+        a {
+            color: #fff;
+        }
+    }
+
+    .usa-footer__secondary-section {
+        background: #2a1335;
+        color: rgba(255, 255, 255, 0.8);
+        padding: 1.5rem 0;
+    }
+
+    &__crest {
+        max-width: 3.5rem;
+    }
+
+    .usa-footer__logo-heading {
+        color: #fff;
+        font-family: "Merriweather Web", Georgia, serif;
+        font-size: 1rem;
+        margin: 0.25rem 0;
+    }
+
+    &__notice {
+        font-size: 0.85rem;
+        margin: 0.25rem 0 0;
+        max-width: 40rem;
+    }
+}
+
+.usa-identifier {
+    background: #1d0d25;
+
+    .usa-identifier__identity-disclaimer {
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 0.8rem;
+    }
+}
+
+.usa-button {
+    background-color: $fuhso-purple;
+
+    &:hover {
+        background-color: $fuhso-purple-dark;
+    }
+
+    &.usa-button--outline {
+        background-color: transparent;
+        box-shadow: inset 0 0 0 2px $fuhso-purple;
+        color: $fuhso-purple;
+    }
+}
+
+.cbt-shell {
+    background: #f7f4f9;
+    min-height: 100vh;
+}
+
+.cbt-masthead {
+    background: #fff;
+    border-bottom: 4px solid $fuhso-purple;
+    padding: 0.75rem 0;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+
+    .grid-container {
+        align-items: center;
+        display: flex;
+        gap: 1rem;
+        justify-content: space-between;
+    }
+}
+
+.cbt-timer {
+    border: 2px solid $fuhso-purple;
+    color: $fuhso-purple-darker;
+    font-family: "Roboto Mono Web", monospace;
+    font-size: 1.3rem;
+    font-weight: 700;
+    padding: 0.25rem 0.75rem;
+
+    &.is-low {
+        border-color: #b50909;
+        color: #b50909;
+    }
+}
+
+.cbt-panel {
+    background: #fff;
+    border: 1px solid $rule;
+    margin-bottom: 1.5rem;
+
+    &__header {
+        background: $fuhso-purple-darker;
+        color: #fff;
+        font-family: "Merriweather Web", Georgia, serif;
+        font-weight: 700;
+        padding: 0.75rem 1.25rem;
+    }
+
+    &__body {
+        padding: 1.25rem;
+    }
+
+    &__footer {
+        border-top: 1px solid $rule;
+        display: flex;
+        justify-content: space-between;
+        padding: 1rem 1.25rem;
+    }
+}
+
+.cbt-question {
+    font-size: 1.15rem;
+    line-height: 1.55;
+    margin: 0 0 1.25rem;
+}
+
+.cbt-protected {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.cbt-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.cbt-nav-btn {
+    background: #fff;
+    border: 1px solid #a9aeb1;
+    cursor: pointer;
+    font-weight: 700;
+    height: 2.4rem;
+    width: 2.4rem;
+
+    &.is-answered {
+        background: $fuhso-purple;
+        border-color: $fuhso-purple;
+        color: #fff;
+    }
+
+    &.is-current {
+        outline: 3px solid $fuhso-gold;
+        outline-offset: 1px;
+    }
+}
+
+.cbt-dialog {
+    border: 0;
+    border-top: 4px solid $fuhso-purple;
+    max-width: 30rem;
+    padding: 1.5rem;
+
+    &::backdrop {
+        background: rgba(0, 0, 0, 0.55);
+    }
+}
+
+@media print {
+    .usa-header,
+    .official-strip,
+    .usa-footer,
+    .usa-identifier,
+    .no-print {
+        display: none !important;
+    }
+}

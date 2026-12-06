@@ -74,12 +74,14 @@ if (root) {
         if (target.dataset.goto !== undefined) show(Number(target.dataset.goto));
     });
 
+    const dialog = document.getElementById('submit-dialog');
     document.querySelectorAll('[data-open-submit]').forEach((button) => {
         button.addEventListener('click', () => {
             refreshAnswered();
-            window.bootstrap.Modal.getOrCreateInstance(document.getElementById('submit-modal')).show();
+            dialog.showModal();
         });
     });
+    dialog.querySelector('[data-close-dialog]').addEventListener('click', () => dialog.close());
 
     const endsAt = Date.now() + Number(timer.dataset.seconds) * 1000;
     const label = timer.querySelector('span');
