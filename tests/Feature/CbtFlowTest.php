@@ -311,9 +311,10 @@ it('shows the full screen gate and copy protection on the test page', function (
     startTest($this, $token, $application);
 
     $this->get(route('cbt.test', $token))->assertOk()
-        ->assertSee('data-fullscreen-gate', false)
+        ->assertSee('data-gate', false)
+        ->assertSee('data-enter-fullscreen', false)
         ->assertSee('cbt-protected', false)
-        ->assertSee('Full screen is required');
+        ->assertSee('The test is paused');
 });
 
 it('imports its own template with sections and groups each candidate test by section', function () {

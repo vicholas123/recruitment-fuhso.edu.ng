@@ -12,14 +12,29 @@
 @endsection
 
 @section('content')
-    <div id="cbt" class="cbt-protected" data-answer-url="{{ route('cbt.answer', $token) }}">
-        <section class="cbt-panel" data-fullscreen-gate hidden>
-            <div class="cbt-panel__header">Full screen is required</div>
+    <div id="cbt" class="cbt-protected" data-answer-url="{{ route('cbt.answer', $token) }}"
+        @if ($exam->isProctored())
+            data-proctoring="1"
+            data-camera="{{ $exam->require_camera ? '1' : '0' }}"
+            data-noise="{{ $exam->monitor_noise ? '1' : '0' }}"
+            data-screen="{{ $exam->block_second_screen ? '1' : '0' }}"
+            data-snapshot-url="{{ route('cbt.snapshot', $token) }}"
+            data-event-url="{{ route('cbt.event', $token) }}"
+            data-interval="{{ config('recruitment.proctoring.snapshot_interval_seconds') }}"
+            data-noise-threshold="{{ config('recruitment.proctoring.noise_threshold') }}"
+        @endif>
+        <section class="cbt-panel" data-gate hidden>
+            <div class="cbt-panel__header">The test is paused</div>
             <div class="cbt-panel__body">
-                <p class="margin-top-0">The test must be taken in full screen. The questions are hidden whenever you leave full screen, and your timer keeps running.</p>
-                <button type="button" class="usa-button usa-button--big" data-enter-fullscreen>Enter full screen and continue</button>
+                <p class="margin-top-0">The questions are hidden until the following is resolved. Your timer keeps running.</p>
+                <ul class="usa-list cbt-gate-reasons" data-gate-reasons></ul>
+                <button type="button" class="usa-button usa-button--big" data-enter-fullscreen hidden>Enter full screen and continue</button>
+                <button type="button" class="usa-button usa-button--big usa-button--outline" data-retry-media hidden>Turn the camera back on</button>
             </div>
         </section>
+        @if ($exam->isProctored())
+            <div class="cbt-noise-warning" data-noise-warning role="status" hidden>Noise detected. Please make sure you are alone in a quiet room. This has been noted.</div>
+        @endif
 
         <div class="grid-row grid-gap-4" data-cbt-content>
             <div class="desktop:grid-col-8">
@@ -72,6 +87,13 @@
             </aside>
         </div>
     </div>
+
+    @if ($exam->require_camera)
+        <div class="cbt-camera" data-camera-box hidden>
+            <video data-camera-video autoplay muted playsinline></video>
+            <span class="cbt-camera__label">Camera on</span>
+        </div>
+    @endif
 
     <form method="POST" action="{{ route('cbt.submit', $token) }}" id="submit-form">
         @csrf

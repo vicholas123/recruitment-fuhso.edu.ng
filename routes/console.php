@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('cbt:submit-expired')->everyMinute()->withoutOverlapping();
+Schedule::command('cbt:purge-snapshots')->dailyAt('02:30')->withoutOverlapping();

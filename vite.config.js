@@ -11,6 +11,7 @@ export default defineConfig({
                 'resources/css/public.scss',
                 'resources/js/public.js',
                 'resources/js/cbt.js',
+                'resources/js/proctoring-check.js',
             ],
             refresh: true,
         }),

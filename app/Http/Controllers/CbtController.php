@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\AttemptStatus;
+use App\Models\AttemptEvent;
 use App\Models\ExamAttempt;
 use App\Services\CbtService;
 use Illuminate\Http\JsonResponse;
@@ -11,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class CbtController extends Controller
@@ -44,7 +46,11 @@ class CbtController extends Controller
         $request->validate([
             'application_number' => ['required', 'string'],
             'confirm' => ['accepted'],
-        ], ['confirm.accepted' => 'Please confirm that you have read the instructions.']);
+            'proctoring_consent' => $attempt->exam->isProctored() ? ['accepted'] : ['nullable'],
+        ], [
+            'confirm.accepted' => 'Please confirm that you have read the instructions.',
+            'proctoring_consent.accepted' => 'You must agree to the monitoring of this test before you can start.',
+        ]);
 
         if (strtoupper(trim($request->string('application_number'))) !== $attempt->application->application_number) {
             return back()->withErrors(['application_number' => 'The application number does not match this test invitation.']);
@@ -57,7 +63,11 @@ class CbtController extends Controller
         $deviceToken = $request->cookie($this->deviceCookieName($attempt)) ?: Str::random(40);
         Cookie::queue($this->deviceCookieName($attempt), $deviceToken, 60 * 24 * 7);
 
-        $this->cbt->start($attempt, $request->ip(), ExamAttempt::hashToken($deviceToken));
+        $attempt = $this->cbt->start($attempt, $request->ip(), ExamAttempt::hashToken($deviceToken));
+
+        if ($attempt->exam->isProctored() && $attempt->proctoring_consented_at === null) {
+            $attempt->forceFill(['proctoring_consented_at' => now()])->save();
+        }
 
         return redirect()->route('cbt.test', $token);
     }
@@ -129,6 +139,59 @@ class CbtController extends Controller
         return response()->json(['saved' => true, 'seconds_left' => $attempt->secondsLeft()]);
     }
 
+    public function snapshot(Request $request, string $token): JsonResponse
+    {
+        $attempt = $this->attempt($token);
+
+        if ($response = $this->refuseProctoringRequest($request, $attempt, $attempt->exam->require_camera)) {
+            return $response;
+        }
+
+        $data = $request->validate([
+            'image' => ['required', 'file', 'mimes:jpg,jpeg', 'max:400'],
+            'face_count' => ['nullable', 'integer', 'min:0', 'max:20'],
+        ]);
+
+        $latest = $attempt->snapshots()->reorder()->latest('taken_at')->value('taken_at');
+
+        if ($latest && now()->diffInSeconds($latest, true) < 10) {
+            return response()->json(['saved' => false, 'reason' => 'too_soon'], 429);
+        }
+
+        $attempt->snapshots()->create([
+            'path' => $request->file('image')->store('proctoring/'.$attempt->exam_id.'/'.$attempt->id),
+            'face_count' => $data['face_count'] ?? null,
+            'taken_at' => now(),
+        ]);
+
+        return response()->json(['saved' => true]);
+    }
+
+    public function event(Request $request, string $token): JsonResponse
+    {
+        $attempt = $this->attempt($token);
+
+        if ($response = $this->refuseProctoringRequest($request, $attempt, $attempt->exam->isProctored())) {
+            return $response;
+        }
+
+        $data = $request->validate([
+            'type' => ['required', Rule::in(array_keys(AttemptEvent::TYPES))],
+            'detail' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $recentDuplicate = $attempt->events()->reorder()
+            ->where('type', $data['type'])
+            ->where('occurred_at', '>=', now()->subSeconds(10))
+            ->exists();
+
+        if (! $recentDuplicate) {
+            $attempt->events()->create([...$data, 'occurred_at' => now()]);
+        }
+
+        return response()->json(['saved' => ! $recentDuplicate]);
+    }
+
     public function submit(Request $request, string $token): RedirectResponse|Response
     {
         $attempt = $this->attempt($token);
@@ -153,6 +216,23 @@ class CbtController extends Controller
         }
 
         return view('cbt.finished', ['attempt' => $attempt, 'application' => $attempt->application]);
+    }
+
+    private function refuseProctoringRequest(Request $request, ExamAttempt $attempt, bool $enabled): ?JsonResponse
+    {
+        if (! $enabled) {
+            return response()->json(['saved' => false, 'reason' => 'not_enabled'], 404);
+        }
+
+        if (! $attempt->hasTimeLeft()) {
+            return response()->json(['saved' => false, 'reason' => 'not_in_progress'], 409);
+        }
+
+        if (! $this->isStartingDevice($request, $attempt)) {
+            return response()->json(['saved' => false, 'reason' => 'locked'], 403);
+        }
+
+        return null;
     }
 
     private function isStartingDevice(Request $request, ExamAttempt $attempt): bool

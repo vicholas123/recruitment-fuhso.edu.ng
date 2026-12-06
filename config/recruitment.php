@@ -16,6 +16,12 @@ return [
 
     'max_photo_kb' => 1024,
 
+    'proctoring' => [
+        'snapshot_interval_seconds' => 30,
+        'snapshot_retention_days' => 90,
+        'noise_threshold' => 0.06,
+    ],
+
     'hero_slides' => [
         [
             'image' => 'images/campus/convocation-procession.jpg',

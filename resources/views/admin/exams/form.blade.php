@@ -34,7 +34,23 @@
                             <input type="checkbox" name="shuffle_options" value="1" class="form-check-input" @checked(old('shuffle_options', $exam->shuffle_options))>
                             <span class="form-check-label">Shuffle answer options</span>
                         </label>
-                        <label class="form-check form-switch mb-0">
+                        <div class="border-top pt-3 mt-3 mb-2">
+                            <div class="fw-bold mb-1">Monitoring</div>
+                            <div class="text-secondary small mb-2">Candidates must agree to the monitoring before they start. Chrome or Edge on a computer is required when any monitoring is on.</div>
+                        </div>
+                        <label class="form-check form-switch">
+                            <input type="checkbox" name="require_camera" value="1" class="form-check-input" @checked(old('require_camera', $exam->require_camera))>
+                            <span class="form-check-label">Require camera <span class="text-secondary small d-block">A still photo every {{ config('recruitment.proctoring.snapshot_interval_seconds') }} seconds; photos with no face or more than one face are flagged. Photos are deleted after {{ config('recruitment.proctoring.snapshot_retention_days') }} days.</span></span>
+                        </label>
+                        <label class="form-check form-switch">
+                            <input type="checkbox" name="monitor_noise" value="1" class="form-check-input" @checked(old('monitor_noise', $exam->monitor_noise))>
+                            <span class="form-check-label">Monitor noise <span class="text-secondary small d-block">Uses the microphone to measure loudness only. Nothing is recorded; sustained noise is noted.</span></span>
+                        </label>
+                        <label class="form-check form-switch">
+                            <input type="checkbox" name="block_second_screen" value="1" class="form-check-input" @checked(old('block_second_screen', $exam->block_second_screen))>
+                            <span class="form-check-label">Block second screen <span class="text-secondary small d-block">The test will not run while an extended display is connected.</span></span>
+                        </label>
+                        <label class="form-check form-switch mb-0 border-top pt-3">
                             <input type="checkbox" name="is_active" value="1" class="form-check-input" @checked(old('is_active', $exam->is_active))>
                             <span class="form-check-label">Active (candidates can sit it in the window)</span>
                         </label>

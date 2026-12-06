@@ -1,5 +1,11 @@
 @extends('layouts.cbt', ['title' => $exam->title])
 
+@if ($exam->isProctored() && $exam->isAvailableNow())
+    @push('scripts')
+        @vite('resources/js/proctoring-check.js')
+    @endpush
+@endif
+
 @section('content')
     <div class="grid-row flex-justify-center">
         <div class="desktop:grid-col-8">
@@ -21,7 +27,7 @@
                     @endif
                     <div class="usa-alert usa-alert--info usa-alert--slim">
                         <div class="usa-alert__body">
-                            <p class="usa-alert__text">The test runs in full screen and can only be taken on the device you start it on. Copying and pasting are disabled.</p>
+                            <p class="usa-alert__text">The test runs in full screen and can only be taken on the device you start it on. Copying and pasting are disabled.@if ($exam->isProctored()) Sit the test alone, in a quiet, well-lit room.@endif</p>
                         </div>
                     </div>
 
@@ -38,14 +44,20 @@
                             </div>
                         </div>
                     @else
-                        <form method="POST" action="{{ route('cbt.start', $token) }}" data-confirm="The timer will start as soon as you continue and cannot be paused." data-confirm-title="Start the test now?" data-confirm-button="Start test" class="maxw-none">
+                        @if ($exam->isProctored())
+                            @include('cbt._proctoring-check')
+                        @endif
+                        <form method="POST" action="{{ route('cbt.start', $token) }}" id="start-form" data-confirm="The timer will start as soon as you continue and cannot be paused." data-confirm-title="Start the test now?" data-confirm-button="Start test" class="maxw-none">
                             @csrf
                             <x-usa.input name="application_number" label="Confirm your application number to begin" required autocomplete="off" />
                             <div class="usa-checkbox margin-top-2">
                                 <input class="usa-checkbox__input" id="confirm" type="checkbox" name="confirm" value="1" required>
                                 <label class="usa-checkbox__label" for="confirm">I have read the instructions and I am the candidate named above.</label>
                             </div>
-                            <button type="submit" class="usa-button usa-button--big margin-top-3">Start test</button>
+                            <button type="submit" class="usa-button usa-button--big margin-top-3" data-start-button @if ($exam->isProctored()) disabled @endif>Start test</button>
+                            @if ($exam->isProctored())
+                                <p class="text-base margin-top-1" data-start-hint>Complete the checks above to enable this button.</p>
+                            @endif
                         </form>
                     @endif
                 </div>

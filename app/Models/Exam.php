@@ -11,7 +11,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'vacancy_id', 'title', 'instructions', 'duration_minutes', 'questions_per_candidate', 'pass_mark',
-    'shuffle_questions', 'shuffle_options', 'available_from', 'available_until', 'is_active',
+    'shuffle_questions', 'shuffle_options', 'require_camera', 'monitor_noise', 'block_second_screen',
+    'available_from', 'available_until', 'is_active',
 ])]
 class Exam extends Model
 {
@@ -26,10 +27,18 @@ class Exam extends Model
         return [
             'shuffle_questions' => 'boolean',
             'shuffle_options' => 'boolean',
+            'require_camera' => 'boolean',
+            'monitor_noise' => 'boolean',
+            'block_second_screen' => 'boolean',
             'is_active' => 'boolean',
             'available_from' => 'datetime',
             'available_until' => 'datetime',
         ];
+    }
+
+    public function isProctored(): bool
+    {
+        return $this->require_camera || $this->monitor_noise || $this->block_second_screen;
     }
 
     public function isAvailableNow(): bool

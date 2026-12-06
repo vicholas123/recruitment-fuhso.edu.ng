@@ -104,18 +104,46 @@ if (root) {
         if (!submitting) event.preventDefault();
     });
 
-    const gate = root.querySelector('[data-fullscreen-gate]');
+    const gate = root.querySelector('[data-gate]');
+    const gateReasons = root.querySelector('[data-gate-reasons]');
+    const fullscreenButton = root.querySelector('[data-enter-fullscreen]');
     const content = root.querySelector('[data-cbt-content]');
     const supportsFullscreen = document.fullscreenEnabled && typeof document.documentElement.requestFullscreen === 'function';
-    const syncFullscreen = () => {
-        const allowed = !supportsFullscreen || document.fullscreenElement !== null;
-        gate.hidden = allowed;
-        content.hidden = !allowed;
+    const blockers = new Map();
+
+    const syncGate = () => {
+        const reasons = new Map(blockers);
+        if (supportsFullscreen && document.fullscreenElement === null) {
+            reasons.set('fullscreen', 'Full screen is required. Click the button below.');
+        }
+        gateReasons.innerHTML = '';
+        reasons.forEach((message) => {
+            const item = document.createElement('li');
+            item.textContent = message;
+            gateReasons.appendChild(item);
+        });
+        fullscreenButton.hidden = !reasons.has('fullscreen');
+        gate.hidden = reasons.size === 0;
+        content.hidden = reasons.size > 0;
     };
-    root.querySelector('[data-enter-fullscreen]').addEventListener('click', () => {
+
+    const setBlocker = (key, message) => {
+        if (message) {
+            blockers.set(key, message);
+        } else {
+            blockers.delete(key);
+        }
+        syncGate();
+    };
+
+    fullscreenButton.addEventListener('click', () => {
         document.documentElement.requestFullscreen().catch(() => {});
     });
-    document.addEventListener('fullscreenchange', syncFullscreen);
+    document.addEventListener('fullscreenchange', syncGate);
+
+    if (root.dataset.proctoring === '1') {
+        import('./cbt-proctoring.js').then(({ startProctoring }) => startProctoring(root, { setBlocker, csrf }));
+    }
 
     ['copy', 'cut', 'paste', 'contextmenu', 'dragstart', 'selectstart'].forEach((type) => {
         document.addEventListener(type, (event) => event.preventDefault());
@@ -128,6 +156,6 @@ if (root) {
 
     refreshAnswered();
     show(0);
-    syncFullscreen();
+    syncGate();
     tick();
 }

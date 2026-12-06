@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\AttemptStatus;
 use App\Http\Controllers\Controller;
+use App\Models\AttemptSnapshot;
 use App\Models\Exam;
 use App\Models\ExamAttempt;
 use App\Models\Vacancy;
@@ -11,6 +12,7 @@ use App\Services\CbtService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -96,8 +98,27 @@ class ExamController extends Controller
         return view('admin.exams.results', [
             'exam' => $exam->load('vacancy'),
             'attempts' => $exam->attempts()->with('application:id,application_number,title,surname,first_name,email,status')
+                ->withCount([
+                    'snapshots',
+                    'snapshots as flagged_snapshots_count' => fn ($query) => $query->where(fn ($query) => $query->where('face_count', 0)->orWhere('face_count', '>', 1)),
+                    'events as warning_events_count' => fn ($query) => $query->whereIn('type', ['camera_lost', 'second_screen', 'noise']),
+                ])
                 ->orderByRaw('percentage is null')->orderByDesc('percentage')->paginate(50),
         ]);
+    }
+
+    public function proctoring(ExamAttempt $attempt): View
+    {
+        return view('admin.exams.proctoring', [
+            'attempt' => $attempt->load(['exam.vacancy', 'application', 'snapshots', 'events']),
+        ]);
+    }
+
+    public function snapshot(AttemptSnapshot $snapshot): StreamedResponse
+    {
+        abort_unless(Storage::exists($snapshot->path), 404, 'This photo has been deleted under the retention policy.');
+
+        return Storage::response($snapshot->path, null, ['Cache-Control' => 'private, max-age=3600']);
     }
 
     public function resetDevice(ExamAttempt $attempt, CbtService $cbt): RedirectResponse
@@ -177,6 +198,9 @@ class ExamController extends Controller
             ...$data,
             'shuffle_questions' => $request->boolean('shuffle_questions'),
             'shuffle_options' => $request->boolean('shuffle_options'),
+            'require_camera' => $request->boolean('require_camera'),
+            'monitor_noise' => $request->boolean('monitor_noise'),
+            'block_second_screen' => $request->boolean('block_second_screen'),
             'is_active' => $request->boolean('is_active'),
         ];
     }

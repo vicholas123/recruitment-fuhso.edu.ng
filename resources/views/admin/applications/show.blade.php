@@ -127,6 +127,9 @@
                                     @endif
                                 </div>
                                 <div class="small text-secondary">Invited {{ $attempt->invited_at?->format('j M Y, g:i a') }}@if ($attempt->submitted_at) &middot; submitted {{ $attempt->submitted_at->format('j M Y, g:i a') }}@endif</div>
+                                @if ($attempt->exam->isProctored() && $attempt->started_at)
+                                    <a href="{{ route('admin.attempts.proctoring', $attempt) }}" class="small">Review monitoring</a>
+                                @endif
                                 @if ($attempt->status === \App\Enums\AttemptStatus::InProgress)
                                     <form method="POST" action="{{ route('admin.attempts.reset-device', $attempt) }}" class="mt-2" data-confirm="Allow this candidate to continue the test on a different device? Use this only if their device failed.">
                                         @csrf

@@ -11,7 +11,7 @@
     <div class="card">
         <div class="table-responsive">
             <table class="table card-table table-vcenter">
-                <thead><tr><th>#</th><th>Candidate</th><th>Status</th><th>Started</th><th>Submitted</th><th class="text-end">Score</th><th class="text-end">%</th><th>Result</th></tr></thead>
+                <thead><tr><th>#</th><th>Candidate</th><th>Status</th><th>Started</th><th>Submitted</th><th class="text-end">Score</th><th class="text-end">%</th><th>Result</th>@if ($exam->isProctored())<th>Monitoring</th>@endif</tr></thead>
                 <tbody>
                     @forelse ($attempts as $attempt)
                         <tr>
@@ -35,9 +35,24 @@
                                     <span class="badge {{ (float) $attempt->percentage >= $exam->pass_mark ? 'bg-green-lt' : 'bg-red-lt' }}">{{ (float) $attempt->percentage >= $exam->pass_mark ? 'Pass' : 'Fail' }}</span>
                                 @endif
                             </td>
+                            @if ($exam->isProctored())
+                                <td class="small text-nowrap">
+                                    @if ($attempt->started_at)
+                                        <a href="{{ route('admin.attempts.proctoring', $attempt) }}">Review</a>
+                                        @if ($attempt->flagged_snapshots_count + $attempt->warning_events_count > 0)
+                                            <span class="badge bg-red-lt ms-1">{{ $attempt->flagged_snapshots_count + $attempt->warning_events_count }} flag(s)</span>
+                                        @else
+                                            <span class="badge bg-green-lt ms-1">No flags</span>
+                                        @endif
+                                        @if ($exam->require_camera)<div class="text-secondary">{{ $attempt->snapshots_count }} photo(s)</div>@endif
+                                    @else
+                                        <span class="text-secondary">&mdash;</span>
+                                    @endif
+                                </td>
+                            @endif
                         </tr>
                     @empty
-                        <tr><td colspan="8" class="text-secondary">No candidate has been invited to this test yet.</td></tr>
+                        <tr><td colspan="9" class="text-secondary">No candidate has been invited to this test yet.</td></tr>
                     @endforelse
                 </tbody>
             </table>

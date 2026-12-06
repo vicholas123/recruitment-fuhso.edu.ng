@@ -28,6 +28,7 @@ class ExamAttempt extends Model
             'started_at' => 'datetime',
             'ends_at' => 'datetime',
             'submitted_at' => 'datetime',
+            'proctoring_consented_at' => 'datetime',
             'percentage' => 'decimal:2',
         ];
     }
@@ -79,5 +80,21 @@ class ExamAttempt extends Model
     public function answers(): HasMany
     {
         return $this->hasMany(AttemptAnswer::class);
+    }
+
+    /**
+     * @return HasMany<AttemptSnapshot, $this>
+     */
+    public function snapshots(): HasMany
+    {
+        return $this->hasMany(AttemptSnapshot::class)->orderBy('taken_at');
+    }
+
+    /**
+     * @return HasMany<AttemptEvent, $this>
+     */
+    public function events(): HasMany
+    {
+        return $this->hasMany(AttemptEvent::class)->orderBy('occurred_at');
     }
 }

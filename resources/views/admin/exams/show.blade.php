@@ -10,7 +10,14 @@
 
 @section('content')
     <div class="row row-cards mb-3">
-        <div class="col-md-3"><div class="card card-sm"><div class="card-body"><div class="text-secondary small">Status</div><div class="fw-semibold">{{ $exam->is_active ? 'Active' : 'Inactive' }}</div></div></div></div>
+        <div class="col-md-3"><div class="card card-sm"><div class="card-body"><div class="text-secondary small">Status</div><div class="fw-semibold">{{ $exam->is_active ? 'Active' : 'Inactive' }}</div>
+            <div class="small mt-1">
+                @if ($exam->require_camera)<span class="badge bg-purple-lt">Camera</span>@endif
+                @if ($exam->monitor_noise)<span class="badge bg-purple-lt">Noise</span>@endif
+                @if ($exam->block_second_screen)<span class="badge bg-purple-lt">Single screen</span>@endif
+                @unless ($exam->isProctored())<span class="text-secondary">No monitoring</span>@endunless
+            </div>
+        </div></div></div>
         <div class="col-md-3"><div class="card card-sm"><div class="card-body"><div class="text-secondary small">Questions in bank</div><div class="fw-semibold">{{ $exam->questions_count }} (each candidate gets {{ $exam->questionCount() }})</div></div></div></div>
         <div class="col-md-3"><div class="card card-sm"><div class="card-body"><div class="text-secondary small">Duration / pass mark</div><div class="fw-semibold">{{ $exam->duration_minutes }} min / {{ $exam->pass_mark }}%</div></div></div></div>
         <div class="col-md-3"><div class="card card-sm"><div class="card-body"><div class="text-secondary small">Window</div><div class="fw-semibold small">{{ $exam->available_from->format('j M, g:i a') }} &ndash; {{ $exam->available_until->format('j M Y, g:i a') }}</div></div></div></div>
