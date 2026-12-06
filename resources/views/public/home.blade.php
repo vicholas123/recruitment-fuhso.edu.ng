@@ -140,9 +140,11 @@
                 <a href="{{ route('status.show') }}" class="usa-button usa-button--outline width-full">Check application status</a>
             </section>
 
-            <div class="usa-alert usa-alert--warning usa-alert--slim">
-                <div class="usa-alert__body">
-                    <p class="usa-alert__text">The University does not charge any fee at any stage of recruitment.</p>
+            <div class="fraud-warning" role="alert">
+                <x-icon name="warning" class="fraud-warning__icon" />
+                <div>
+                    <p class="fraud-warning__title">Beware of fraudsters</p>
+                    <p class="fraud-warning__text">The University does not charge any fee at any stage of recruitment.</p>
                 </div>
             </div>
         </aside>
