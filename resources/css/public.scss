@@ -41,36 +41,304 @@ $rule: #dfe1e2;
     display: none !important;
 }
 
+[id] {
+    scroll-margin-top: 6rem;
+}
+
 body {
     color: $ink;
 }
 
-.official-strip {
-    background: #f0f0f0;
-    border-bottom: 1px solid $rule;
+.utility-bar {
+    background: $fuhso-purple-darker;
+    color: rgba(255, 255, 255, 0.8);
     font-size: 0.8rem;
-    padding: 0.35rem 0;
+
+    &__inner {
+        align-items: center;
+        display: flex;
+        gap: 1rem;
+        justify-content: space-between;
+        min-height: 2.25rem;
+    }
 
     &__crest {
         height: 1rem;
         margin-right: 0.4rem;
-        vertical-align: -0.15rem;
+        vertical-align: -0.2rem;
+    }
+
+    &__links {
+        display: flex;
+        gap: 1.5rem;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+
+        a {
+            align-items: center;
+            color: #fff;
+            display: inline-flex;
+            gap: 0.35rem;
+            text-decoration: none;
+
+            &:hover {
+                color: $fuhso-gold;
+            }
+        }
+
+        .usa-icon {
+            height: 1rem;
+            width: 1rem;
+        }
+    }
+
+    &__short {
+        display: none;
+    }
+
+    @media (max-width: 63.99em) {
+        &__links,
+        &__long {
+            display: none;
+        }
+
+        &__short {
+            display: inline;
+        }
     }
 }
 
-.site-header.usa-header--extended {
-    border-bottom: 4px solid $fuhso-purple;
+.site-nav {
+    background: #fff;
+    border-bottom: 1px solid $rule;
+    position: sticky;
+    top: 0;
+    transition: box-shadow 0.25s ease;
+    z-index: 500;
 
-    .usa-navbar {
-        border-bottom: 0;
+    &::after {
+        background: linear-gradient(90deg, $fuhso-purple 0%, $fuhso-purple 70%, $fuhso-gold 70%, $fuhso-gold 100%);
+        bottom: -1px;
+        content: "";
+        height: 3px;
+        left: 0;
+        position: absolute;
+        right: 0;
     }
 
-    .usa-nav {
-        border-top: 1px solid $rule;
+    &.is-scrolled {
+        box-shadow: 0 6px 24px rgba(29, 13, 37, 0.12);
     }
 
-    .usa-nav__primary > .usa-nav__primary-item > a {
+    &__inner {
+        align-items: center;
+        display: flex;
+        gap: 2rem;
+        justify-content: space-between;
+        min-height: 5.75rem;
+        transition: min-height 0.25s ease;
+    }
+
+    &.is-scrolled &__inner {
+        min-height: 4.5rem;
+    }
+
+    &__brand {
+        align-items: center;
+        color: $ink;
+        display: flex;
+        flex-shrink: 0;
+        gap: 0.9rem;
+        text-decoration: none;
+    }
+
+    &__crest {
+        height: 3.75rem;
+        transition: height 0.25s ease;
+        width: auto;
+    }
+
+    &.is-scrolled &__crest {
+        height: 3rem;
+    }
+
+    &__name {
+        color: $fuhso-purple-darker;
+        display: block;
+        font-family: "Merriweather Web", Georgia, serif;
+        font-size: 1.1rem;
         font-weight: 700;
+        line-height: 1.25;
+    }
+
+    &__unit {
+        color: #71767a;
+        display: block;
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        margin-top: 0.2rem;
+        text-transform: uppercase;
+    }
+
+    &__menu {
+        align-items: center;
+        display: flex;
+        gap: 1.75rem;
+    }
+
+    &__links {
+        display: flex;
+        gap: 0.25rem;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    &__link {
+        color: $ink;
+        display: block;
+        font-size: 1rem;
+        font-weight: 700;
+        padding: 0.65rem 0.9rem;
+        position: relative;
+        text-decoration: none;
+
+        &::after {
+            background: $fuhso-gold;
+            bottom: 0.2rem;
+            content: "";
+            height: 3px;
+            left: 0.9rem;
+            position: absolute;
+            right: 0.9rem;
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.25s ease;
+        }
+
+        &:hover,
+        &.is-current {
+            color: $fuhso-purple;
+
+            &::after {
+                transform: scaleX(1);
+            }
+        }
+    }
+
+    &__cta {
+        background: $fuhso-purple;
+        color: #fff;
+        font-weight: 700;
+        padding: 0.8rem 1.25rem;
+        text-decoration: none;
+        transition: background 0.2s ease;
+        white-space: nowrap;
+
+        &:hover,
+        &.is-current {
+            background: $fuhso-purple-darker;
+            color: #fff;
+        }
+
+        &:visited {
+            color: #fff;
+        }
+    }
+
+    &__toggle {
+        align-items: center;
+        background: none;
+        border: 1px solid $rule;
+        color: $fuhso-purple-darker;
+        cursor: pointer;
+        display: none;
+        font-weight: 700;
+        gap: 0.5rem;
+        padding: 0.55rem 0.8rem;
+    }
+
+    &__toggle-bars {
+        border-bottom: 2px solid currentColor;
+        border-top: 2px solid currentColor;
+        display: block;
+        height: 0.8rem;
+        position: relative;
+        width: 1.1rem;
+
+        &::after {
+            background: currentColor;
+            content: "";
+            height: 2px;
+            left: 0;
+            position: absolute;
+            right: 0;
+            top: calc(50% - 1px);
+        }
+    }
+
+    @media (max-width: 63.99em) {
+        &__inner {
+            flex-wrap: wrap;
+            gap: 0;
+            min-height: 4.5rem;
+        }
+
+        &__crest {
+            height: 2.75rem;
+        }
+
+        &__name {
+            font-size: 0.95rem;
+        }
+
+        &__unit {
+            font-size: 0.65rem;
+        }
+
+        &__brand {
+            flex: 1;
+            max-width: calc(100% - 6rem);
+            padding: 0.6rem 0;
+        }
+
+        &__toggle {
+            display: inline-flex;
+        }
+
+        &__menu {
+            align-items: stretch;
+            border-top: 1px solid $rule;
+            display: none;
+            flex-basis: 100%;
+            flex-direction: column;
+            gap: 0;
+            padding: 0.5rem 0 1rem;
+        }
+
+        &.is-open &__menu {
+            display: flex;
+        }
+
+        &__links {
+            flex-direction: column;
+        }
+
+        &__link {
+            border-bottom: 1px solid #f0f0f0;
+            padding: 0.85rem 0;
+
+            &::after {
+                display: none;
+            }
+        }
+
+        &__cta {
+            margin-top: 1rem;
+            text-align: center;
+        }
     }
 }
 

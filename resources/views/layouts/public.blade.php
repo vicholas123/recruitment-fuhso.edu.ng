@@ -13,52 +13,45 @@
 <body>
 <a class="usa-skipnav" href="#main-content">Skip to main content</a>
 
-<section class="official-strip" aria-label="Official website">
-    <div class="grid-container">
-        <img src="{{ asset('images/fuhso-crest.png') }}" alt="" class="official-strip__crest">
-        An official website of the {{ config('recruitment.institution') }}, Benue State, Nigeria
+<div class="utility-bar">
+    <div class="grid-container utility-bar__inner">
+        <span class="utility-bar__official">
+            <img src="{{ asset('images/fuhso-crest.png') }}" alt="" class="utility-bar__crest">
+            <span class="utility-bar__long">An official website of the {{ config('recruitment.institution') }}</span>
+            <span class="utility-bar__short">Official website of {{ config('recruitment.short_name') }}</span>
+        </span>
+        <ul class="utility-bar__links">
+            <li><a href="{{ config('recruitment.website') }}" target="_blank" rel="noopener">University Website</a></li>
+            <li><a href="https://apply.fuhso.edu.ng" target="_blank" rel="noopener">Admissions</a></li>
+            <li><a href="mailto:{{ config('recruitment.contact_email') }}"><x-icon name="mail" /> {{ config('recruitment.contact_email') }}</a></li>
+        </ul>
     </div>
-</section>
+</div>
 
-<div class="usa-overlay"></div>
-<header class="usa-header usa-header--extended site-header">
-    <div class="usa-navbar">
-        <div class="usa-logo site-logo">
-            <a href="{{ route('home') }}" title="{{ config('recruitment.institution') }} Recruitment">
-                <img src="{{ asset('images/fuhso-crest.png') }}" alt="FUHSO crest" class="site-logo__crest">
-                <span class="site-logo__text">
-                    <span class="site-logo__name">{{ config('recruitment.institution') }}</span>
-                    <span class="site-logo__unit">Office of the Registrar &middot; Staff Recruitment</span>
-                </span>
-            </a>
-        </div>
-        <button type="button" class="usa-menu-btn">Menu</button>
-    </div>
-    <nav aria-label="Primary navigation" class="usa-nav">
-        <div class="usa-nav__inner">
-            <button type="button" class="usa-nav__close" aria-label="Close menu"><x-icon name="close" /></button>
-            <ul class="usa-nav__primary usa-accordion">
-                <li class="usa-nav__primary-item">
-                    <a href="{{ route('home') }}" class="usa-nav-link {{ request()->routeIs('home', 'vacancies.*', 'applications.*') ? 'usa-current' : '' }}"><span>Current Vacancies</span></a>
-                </li>
-                <li class="usa-nav__primary-item">
-                    <a href="{{ route('status.show') }}" class="usa-nav-link {{ request()->routeIs('status.*') ? 'usa-current' : '' }}"><span>Application Status</span></a>
-                </li>
-                <li class="usa-nav__primary-item">
-                    <a href="{{ route('home') }}#how-to-apply" class="usa-nav-link"><span>How to Apply</span></a>
-                </li>
-                <li class="usa-nav__primary-item">
-                    <a href="#contact" class="usa-nav-link"><span>Contact</span></a>
-                </li>
+<header class="site-nav" data-site-nav>
+    <div class="grid-container site-nav__inner">
+        <a href="{{ route('home') }}" class="site-nav__brand" title="{{ config('recruitment.institution') }} Recruitment">
+            <img src="{{ asset('images/fuhso-crest.png') }}" alt="FUHSO crest" class="site-nav__crest">
+            <span class="site-nav__wordmark">
+                <span class="site-nav__name">{{ config('recruitment.institution') }}</span>
+                <span class="site-nav__unit">Staff Recruitment Portal</span>
+            </span>
+        </a>
+
+        <button type="button" class="site-nav__toggle" data-nav-toggle aria-expanded="false" aria-controls="site-nav-menu">
+            <span class="site-nav__toggle-bars" aria-hidden="true"></span>
+            <span class="site-nav__toggle-label">Menu</span>
+        </button>
+
+        <nav class="site-nav__menu" id="site-nav-menu" aria-label="Primary navigation">
+            <ul class="site-nav__links">
+                <li><a href="{{ route('home') }}#vacancies" class="site-nav__link {{ request()->routeIs('home', 'vacancies.*', 'applications.*') ? 'is-current' : '' }}" @if (request()->routeIs('home', 'vacancies.*', 'applications.*')) aria-current="page" @endif>Vacancies</a></li>
+                <li><a href="{{ route('home') }}#how-to-apply" class="site-nav__link">How to Apply</a></li>
+                <li><a href="#contact" class="site-nav__link">Contact</a></li>
             </ul>
-            <div class="usa-nav__secondary">
-                <ul class="usa-nav__secondary-links">
-                    <li class="usa-nav__secondary-item"><a href="{{ config('recruitment.website') }}" target="_blank" rel="noopener">University Website</a></li>
-                    <li class="usa-nav__secondary-item"><a href="mailto:{{ config('recruitment.contact_email') }}">{{ config('recruitment.contact_email') }}</a></li>
-                </ul>
-            </div>
-        </div>
-    </nav>
+            <a href="{{ route('status.show') }}" class="site-nav__cta {{ request()->routeIs('status.*') ? 'is-current' : '' }}">Check Application Status</a>
+        </nav>
+    </div>
 </header>
 
 <main id="main-content">

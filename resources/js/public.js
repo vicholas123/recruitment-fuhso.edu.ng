@@ -91,3 +91,22 @@ document.querySelectorAll('[data-carousel]').forEach((carousel) => {
     show(0);
     start();
 });
+
+const siteNav = document.querySelector('[data-site-nav]');
+if (siteNav) {
+    const toggle = siteNav.querySelector('[data-nav-toggle]');
+    const onScroll = () => siteNav.classList.toggle('is-scrolled', window.scrollY > 40);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+
+    toggle.addEventListener('click', () => {
+        const open = !siteNav.classList.contains('is-open');
+        siteNav.classList.toggle('is-open', open);
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+
+    siteNav.querySelectorAll('.site-nav__menu a').forEach((link) => link.addEventListener('click', () => {
+        siteNav.classList.remove('is-open');
+        toggle.setAttribute('aria-expanded', 'false');
+    }));
+}
