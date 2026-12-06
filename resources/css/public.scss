@@ -138,31 +138,286 @@ body {
     }
 }
 
-.usa-hero.site-hero {
-    background-image: linear-gradient(rgba(29, 13, 37, 0.35), rgba(29, 13, 37, 0.35)), url("/images/campus/laboratory-session.jpg");
-    background-position: center 35%;
-    padding-bottom: 4rem;
-    padding-top: 4rem;
+.hero-carousel {
+    background: #1d0d25;
+    height: clamp(26rem, 68vh, 40rem);
+    overflow: hidden;
+    position: relative;
 
-    .usa-hero__callout {
-        background-color: $fuhso-purple-darker;
-        border-top: 4px solid $fuhso-gold;
-        max-width: 30rem;
+    &__slides,
+    &__slide,
+    &__media {
+        inset: 0;
+        position: absolute;
     }
 
-    .usa-hero__heading {
+    &__slide {
+        opacity: 0;
+        transition: opacity 1.4s ease, visibility 0s linear 1.4s;
+        visibility: hidden;
+
+        &.is-active {
+            opacity: 1;
+            transition: opacity 1.4s ease;
+            visibility: visible;
+        }
+    }
+
+    &__media {
+        img,
+        video {
+            height: 100%;
+            object-fit: cover;
+            transform: scale(1.02);
+            transition: transform 9s ease-out;
+            width: 100%;
+        }
+
+        &::after {
+            background: linear-gradient(90deg, rgba(29, 13, 37, 0.92) 0%, rgba(29, 13, 37, 0.72) 38%, rgba(29, 13, 37, 0.25) 75%, rgba(29, 13, 37, 0.1) 100%),
+                linear-gradient(0deg, rgba(29, 13, 37, 0.6) 0%, rgba(29, 13, 37, 0) 35%);
+            content: "";
+            inset: 0;
+            position: absolute;
+        }
+    }
+
+    &__slide.is-active &__media img,
+    &__slide.is-active &__media video {
+        transform: scale(1.1);
+    }
+
+    &__content {
+        align-items: center;
+        display: flex;
+        height: 100%;
+        position: relative;
+    }
+
+    &__text {
         color: #fff;
-        font-size: 1.9rem;
-        line-height: 1.25;
+        max-width: 38rem;
+        padding-bottom: 3rem;
     }
 
-    .usa-hero__heading--alt {
+    &__eyebrow {
         color: $fuhso-gold;
-        font-family: "Source Sans Pro Web", sans-serif;
         font-size: 0.85rem;
-        letter-spacing: 0.08em;
-        margin-bottom: 0.5rem;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        margin: 0 0 0.9rem;
         text-transform: uppercase;
+
+        &::before {
+            background: $fuhso-gold;
+            content: "";
+            display: inline-block;
+            height: 2px;
+            margin-right: 0.75rem;
+            vertical-align: middle;
+            width: 2.5rem;
+        }
+    }
+
+    &__heading {
+        color: #fff;
+        font-family: "Merriweather Web", Georgia, serif;
+        font-size: clamp(2rem, 4.2vw, 3.25rem);
+        font-weight: 700;
+        line-height: 1.15;
+        margin: 0;
+        text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    &__lead {
+        color: rgba(255, 255, 255, 0.9);
+        font-size: 1.15rem;
+        line-height: 1.6;
+        margin: 1.1rem 0 1.75rem;
+        max-width: 32rem;
+    }
+
+    &__slide &__text > * {
+        opacity: 0;
+        transform: translateY(14px);
+        transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+
+    &__slide.is-active &__text > * {
+        opacity: 1;
+        transform: none;
+    }
+
+    &__slide.is-active &__text > :nth-child(2) {
+        transition-delay: 0.15s;
+    }
+
+    &__slide.is-active &__text > :nth-child(3) {
+        transition-delay: 0.3s;
+    }
+
+    &__slide.is-active &__text > :nth-child(4) {
+        transition-delay: 0.45s;
+    }
+
+    &__button.usa-button {
+        background: $fuhso-gold;
+        color: #1b1b1b;
+        margin: 0;
+
+        &:hover {
+            background: #fff;
+            color: $fuhso-purple-darker;
+        }
+    }
+
+    &__controls {
+        align-items: center;
+        bottom: 1.75rem;
+        display: flex;
+        justify-content: space-between;
+        left: 0;
+        position: absolute;
+        right: 0;
+    }
+
+    &__dots {
+        display: flex;
+        gap: 0.6rem;
+    }
+
+    &__dot {
+        background: none;
+        border: 0;
+        cursor: pointer;
+        padding: 0.6rem 0;
+
+        span {
+            background: rgba(255, 255, 255, 0.35);
+            display: block;
+            height: 3px;
+            overflow: hidden;
+            position: relative;
+            width: 3.5rem;
+
+            &::after {
+                background: $fuhso-gold;
+                content: "";
+                inset: 0;
+                position: absolute;
+                transform: scaleX(0);
+                transform-origin: left;
+            }
+        }
+
+        &.is-active span::after {
+            transform: scaleX(1);
+        }
+    }
+
+    &.is-running &__dot.is-active span::after {
+        animation: hero-progress 7s linear forwards;
+    }
+
+    &.is-hovered &__dot.is-active span::after {
+        animation-play-state: paused;
+    }
+
+    &__arrows {
+        display: flex;
+        gap: 0.5rem;
+    }
+
+    &__arrow {
+        align-items: center;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.45);
+        color: #fff;
+        cursor: pointer;
+        display: inline-flex;
+        height: 2.75rem;
+        justify-content: center;
+        transition: background 0.2s, border-color 0.2s;
+        width: 2.75rem;
+
+        &:hover,
+        &:focus-visible {
+            background: $fuhso-gold;
+            border-color: $fuhso-gold;
+            color: #1b1b1b;
+        }
+
+        .usa-icon {
+            height: 1.5rem;
+            width: 1.5rem;
+        }
+    }
+
+    &__pause-icon {
+        border-left: 3px solid currentColor;
+        border-right: 3px solid currentColor;
+        display: block;
+        height: 0.85rem;
+        width: 0.65rem;
+    }
+
+    &.is-paused &__pause-icon {
+        border-bottom: 0.45rem solid transparent;
+        border-left: 0.7rem solid currentColor;
+        border-right: 0;
+        border-top: 0.45rem solid transparent;
+        height: 0;
+        margin-left: 0.2rem;
+        width: 0;
+    }
+
+    @media (max-width: 39.99em) {
+        height: 34rem;
+
+        &__media::after {
+            background: linear-gradient(0deg, rgba(29, 13, 37, 0.95) 0%, rgba(29, 13, 37, 0.7) 55%, rgba(29, 13, 37, 0.35) 100%);
+        }
+
+        &__content {
+            align-items: flex-end;
+        }
+
+        &__text {
+            padding-bottom: 5.5rem;
+        }
+
+        &__lead {
+            font-size: 1rem;
+        }
+
+        &__dot span {
+            width: 2rem;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        &__slide,
+        &__slide.is-active,
+        &__media img,
+        &__media video,
+        &__slide &__text > * {
+            transition: none;
+        }
+
+        &__slide.is-active &__media img,
+        &__slide.is-active &__media video {
+            transform: scale(1.02);
+        }
+    }
+}
+
+@keyframes hero-progress {
+    from {
+        transform: scaleX(0);
+    }
+
+    to {
+        transform: scaleX(1);
     }
 }
 

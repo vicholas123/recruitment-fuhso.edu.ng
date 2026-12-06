@@ -12,11 +12,38 @@ return [
 
     'contact_email' => env('RECRUITMENT_CONTACT_EMAIL', 'registrar@fuhso.edu.ng'),
 
-    /*
-    | Upload limits for application documents, in kilobytes.
-    */
     'max_document_kb' => 5120,
 
     'max_photo_kb' => 1024,
+
+    'hero_slides' => [
+        [
+            'image' => 'images/campus/convocation-procession.jpg',
+            'video' => null,
+            'eyebrow' => 'Staff Recruitment',
+            'heading' => 'Employment Opportunities',
+            'text' => 'Applications are invited from suitably qualified candidates for academic, clinical and administrative positions.',
+            'button' => 'View current vacancies',
+            'link' => '#vacancies',
+        ],
+        [
+            'image' => 'images/campus/laboratory-session.jpg',
+            'video' => null,
+            'eyebrow' => 'Academic and Clinical Positions',
+            'heading' => 'Teaching, Research and Health Care',
+            'text' => 'Read the requirements for each position carefully and apply online before the closing date.',
+            'button' => 'How to apply',
+            'link' => '#how-to-apply',
+        ],
+        [
+            'image' => 'images/campus/graduands.jpg',
+            'video' => null,
+            'eyebrow' => 'Already Applied?',
+            'heading' => 'Track Your Application',
+            'text' => 'Use your application number and email address to see your current stage and every notice from the University.',
+            'button' => 'Check application status',
+            'link' => '/status',
+        ],
+    ],
 
 ];

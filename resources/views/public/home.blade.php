@@ -1,18 +1,7 @@
 @extends('layouts.public')
 
 @section('hero')
-    <section class="usa-hero site-hero" aria-label="Introduction">
-        <div class="grid-container">
-            <div class="usa-hero__callout">
-                <h1 class="usa-hero__heading">
-                    <span class="usa-hero__heading--alt">Staff Recruitment</span>
-                    Employment Opportunities
-                </h1>
-                <p>Applications are invited from suitably qualified candidates for academic, clinical and administrative positions at the {{ config('recruitment.institution') }}.</p>
-                <a class="usa-button usa-button--big margin-top-2" href="#vacancies">View current vacancies</a>
-            </div>
-        </div>
-    </section>
+    @include('partials.hero-carousel')
 @endsection
 
 @section('content')
