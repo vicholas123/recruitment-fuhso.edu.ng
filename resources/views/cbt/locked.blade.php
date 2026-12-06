@@ -10,6 +10,10 @@
                     <p class="usa-alert__text">If that device has failed, contact the Office of the Registrar at <a href="mailto:{{ config('recruitment.contact_email') }}">{{ config('recruitment.contact_email') }}</a> and quote your application number. Your timer keeps running.</p>
                 </div>
             </div>
+
+            <div class="margin-top-4">
+                <a href="{{ route('home') }}" class="usa-button usa-button--big">Return to home page</a>
+            </div>
         </div>
     </div>
 @endsection

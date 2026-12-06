@@ -148,6 +148,10 @@ it('runs a full test: start, answer, submit and mark', function () {
         ->and((float) $application->fresh()->cbt_score)->toBe(50.0);
 
     $this->get(route('cbt.test', $token))->assertRedirect(route('cbt.finished', $token));
+    $this->get(route('cbt.finished', $token))->assertOk()
+        ->assertSee('Return to home page')
+        ->assertSee(route('home'), false)
+        ->assertSee(route('status.show'), false);
     startTest($this, $token, $application);
     expect($attempt->fresh()->submitted_at->equalTo($attempt->submitted_at))->toBeTrue();
 });
