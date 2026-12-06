@@ -64,7 +64,7 @@
 
                 <form method="POST" action="{{ route('status.clear') }}" class="margin-top-3">
                     @csrf
-                    <button class="usa-button usa-button--unstyled">Check another application</button>
+                    <button class="usa-button usa-button--outline">Check another application</button>
                 </form>
             @endif
         </div>
