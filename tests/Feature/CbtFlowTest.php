@@ -315,3 +315,57 @@ it('shows the full screen gate and copy protection on the test page', function (
         ->assertSee('cbt-protected', false)
         ->assertSee('Full screen is required');
 });
+
+it('imports its own template with sections and groups each candidate test by section', function () {
+    $admin = User::factory()->create();
+    $exam = Exam::factory()->create(['shuffle_questions' => true]);
+    $template = $this->actingAs($admin)->get(route('admin.exams.questions.template'))->streamedContent();
+    $file = UploadedFile::fake()->createWithContent('template.csv', $template);
+
+    $this->actingAs($admin)->post(route('admin.exams.questions.import', $exam), ['file' => $file])
+        ->assertSessionHas('success', '8 question(s) imported.')
+        ->assertSessionMissing('error');
+
+    expect($exam->questions()->distinct()->pluck('section')->all())
+        ->toBe(['Numerical Reasoning', 'Verbal Reasoning', 'Logical & Abstract Reasoning', 'Mechanical Reasoning'])
+        ->and($exam->questions()->where('body', 'like', '%₦2,000,000%')->exists())->toBeTrue();
+
+    $application = Application::factory()->create(['vacancy_id' => $exam->vacancy_id]);
+    $token = inviteToken($exam, $application);
+    startTest($this, $token, $application);
+
+    $sectionsInOrder = collect(ExamAttempt::sole()->question_order)
+        ->map(fn ($id) => Question::find($id)->section)
+        ->unique()->values()->all();
+    expect($sectionsInOrder)->toBe(['Numerical Reasoning', 'Verbal Reasoning', 'Logical & Abstract Reasoning', 'Mechanical Reasoning']);
+
+    $this->get(route('cbt.test', $token))->assertSee('Numerical Reasoning &middot;', false);
+});
+
+it('reports a score per section in the results export', function () {
+    $exam = Exam::factory()->create();
+    foreach (['Numerical Reasoning', 'Verbal Reasoning'] as $section) {
+        foreach (range(1, 2) as $n) {
+            $question = Question::factory()->create(['exam_id' => $exam->id, 'section' => $section, 'mark' => 1]);
+            $question->options()->createMany([
+                ['body' => 'Right', 'is_correct' => true, 'position' => 0],
+                ['body' => 'Wrong', 'is_correct' => false, 'position' => 1],
+            ]);
+        }
+    }
+    $application = Application::factory()->create(['vacancy_id' => $exam->vacancy_id]);
+    $token = inviteToken($exam, $application);
+    startTest($this, $token, $application);
+
+    foreach (Question::with('options')->get() as $question) {
+        $pick = $question->section === 'Numerical Reasoning' ? 'Right' : 'Wrong';
+        $this->postJson(route('cbt.answer', $token), ['question_id' => $question->id, 'option_id' => $question->options->firstWhere('body', $pick)->id]);
+    }
+    $this->post(route('cbt.submit', $token));
+
+    $csv = $this->actingAs(User::factory()->create())->get(route('admin.exams.results.export', $exam))->streamedContent();
+
+    expect($csv)->toContain('Numerical Reasoning (score/total)')
+        ->toContain('Verbal Reasoning (score/total)')
+        ->toContain(',2/2,0/2');
+});

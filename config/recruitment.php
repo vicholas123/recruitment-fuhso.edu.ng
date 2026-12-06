@@ -6,7 +6,7 @@ return [
 
     'short_name' => 'FUHSO',
 
-    'address' => 'Otukpo, Benue State, Nigeria',
+    'address' => 'P.M.B. 145, Otukpo, Benue State, Nigeria',
 
     'website' => 'https://fuhso.edu.ng',
 

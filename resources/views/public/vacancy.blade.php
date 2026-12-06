@@ -39,7 +39,12 @@
                     @if ($vacancy->grade_level)
                         <div><dt>Grade / salary scale</dt><dd>{{ $vacancy->grade_level }}</dd></div>
                     @endif
-                    <div><dt>Number of positions</dt><dd>{{ $vacancy->positions }}</dd></div>
+                    @if ($vacancy->positions)
+                        <div><dt>Number of positions</dt><dd>{{ $vacancy->positions }}</dd></div>
+                    @endif
+                    @if ($vacancy->department_choices)
+                        <div><dt>Departments</dt><dd>{{ count($vacancy->department_choices) }}</dd></div>
+                    @endif
                     <div><dt>Opening date</dt><dd>{{ $vacancy->opens_at->format('j F Y') }}</dd></div>
                     <div><dt>Closing date</dt><dd>{{ $vacancy->closes_at->format('j F Y') }}</dd></div>
                 </dl>

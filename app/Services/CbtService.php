@@ -42,15 +42,20 @@ class CbtService
             }
 
             $exam = $attempt->exam;
-            $questionIds = $exam->questions()->pluck('id');
+            $questions = $exam->questions()->orderBy('id')->get(['id', 'section']);
+            $sectionOrder = $questions->map(fn ($question) => (string) $question->section)->unique()->values()->flip();
 
             if ($exam->shuffle_questions) {
-                $questionIds = $questionIds->shuffle();
+                $questions = $questions->shuffle();
             }
+
+            $questionIds = $questions->take($exam->questionCount())
+                ->sortBy(fn ($question) => $sectionOrder[(string) $question->section])
+                ->pluck('id');
 
             $attempt->forceFill([
                 'status' => AttemptStatus::InProgress,
-                'question_order' => $questionIds->take($exam->questionCount())->values()->all(),
+                'question_order' => $questionIds->values()->all(),
                 'started_at' => now(),
                 'ends_at' => now()->addMinutes($exam->duration_minutes)->min($exam->available_until),
                 'ip_address' => $ipAddress,

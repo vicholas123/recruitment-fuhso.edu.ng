@@ -26,6 +26,9 @@ class StoreApplicationRequest extends FormRequest
         $documentKb = config('recruitment.max_document_kb');
 
         return [
+            'department_applied' => $vacancy->department_choices
+                ? ['required', Rule::in($vacancy->department_choices)]
+                : ['prohibited'],
             'title' => ['required', Rule::in(self::TITLES)],
             'surname' => ['required', 'string', 'max:80'],
             'first_name' => ['required', 'string', 'max:80'],
@@ -80,6 +83,7 @@ class StoreApplicationRequest extends FormRequest
     {
         return [
             'lga' => 'local government area',
+            'department_applied' => 'department',
             'cv' => 'curriculum vitae',
             'photo' => 'passport photograph',
         ];

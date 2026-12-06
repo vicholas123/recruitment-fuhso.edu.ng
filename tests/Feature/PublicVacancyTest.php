@@ -118,3 +118,25 @@ it('shows application status only with the right number and email', function () 
 
     $this->get(route('status.show'))->assertSee('Submitted')->assertSee('Shortlisted for interview');
 });
+
+it('makes applicants to a multi-department vacancy choose one of its departments', function () {
+    Storage::fake();
+    Mail::fake();
+    $vacancy = Vacancy::factory()->published()->create(['department_choices' => ['Human Anatomy', 'Nursing Sciences']]);
+
+    $this->get(route('applications.create', $vacancy))->assertSee('Department you are applying to')->assertSee('Human Anatomy');
+
+    $this->post(route('applications.store', $vacancy), applicationPayload())->assertSessionHasErrors('department_applied');
+    $this->post(route('applications.store', $vacancy), applicationPayload(['department_applied' => 'Astronomy']))->assertSessionHasErrors('department_applied');
+    $this->post(route('applications.store', $vacancy), applicationPayload(['department_applied' => 'Nursing Sciences']))->assertRedirect();
+
+    expect(Application::sole()->department_applied)->toBe('Nursing Sciences');
+});
+
+it('does not accept a department for a single-department vacancy', function () {
+    Storage::fake();
+    $vacancy = Vacancy::factory()->published()->create();
+
+    $this->post(route('applications.store', $vacancy), applicationPayload(['department_applied' => 'Human Anatomy']))
+        ->assertSessionHasErrors('department_applied');
+});

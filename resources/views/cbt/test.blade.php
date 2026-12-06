@@ -25,7 +25,7 @@
             <div class="desktop:grid-col-8">
                 @foreach ($questions as $index => $question)
                     <section class="cbt-panel" data-question="{{ $index }}" data-question-id="{{ $question->id }}" @if ($index > 0) hidden @endif>
-                        <div class="cbt-panel__header">Question {{ $index + 1 }} of {{ $questions->count() }}</div>
+                        <div class="cbt-panel__header">@if ($question->section){{ $question->section }} &middot; @endif Question {{ $index + 1 }} of {{ $questions->count() }}</div>
                         <div class="cbt-panel__body">
                             <p class="cbt-question">{!! nl2br(e($question->body)) !!}</p>
                             <fieldset class="usa-fieldset">

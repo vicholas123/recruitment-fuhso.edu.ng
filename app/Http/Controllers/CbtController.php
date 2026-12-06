@@ -84,7 +84,7 @@ class CbtController extends Controller
         $questions = $attempt->exam->questions()
             ->whereIn('id', $order)
             ->with('options:id,question_id,body,position')
-            ->get(['id', 'body'])
+            ->get(['id', 'section', 'body'])
             ->sortBy(fn ($question) => array_search($question->id, $order, true))
             ->values();
 

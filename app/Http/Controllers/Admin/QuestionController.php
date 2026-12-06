@@ -77,7 +77,7 @@ class QuestionController extends Controller
         $line = 1;
 
         if (! in_array('question', $header, true) || ! in_array('answer', $header, true)) {
-            return back()->with('error', 'The file must have the columns from the template: question, option_a ... option_e, answer, mark.');
+            return back()->with('error', 'The file must have the columns from the template: section, question, option_a ... option_e, answer, mark.');
         }
 
         while (($cells = fgetcsv($handle)) !== false) {
@@ -107,6 +107,7 @@ class QuestionController extends Controller
             }
 
             $rows[] = [
+                'section' => trim($row['section'] ?? '') ?: null,
                 'body' => trim($row['question']),
                 'mark' => max(1, (int) ($row['mark'] ?? 1)),
                 'options' => array_values($options),
@@ -131,18 +132,31 @@ class QuestionController extends Controller
     {
         return response()->streamDownload(function () {
             $out = fopen('php://output', 'w');
-            fputcsv($out, ['question', 'option_a', 'option_b', 'option_c', 'option_d', 'option_e', 'answer', 'mark']);
-            fputcsv($out, ['Which organ produces insulin?', 'Liver', 'Pancreas', 'Kidney', 'Spleen', '', 'B', '1']);
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, ['section', 'question', 'option_a', 'option_b', 'option_c', 'option_d', 'option_e', 'answer', 'mark']);
+            foreach ([
+                ['Numerical Reasoning', 'A department\'s budget rose from ₦2,000,000 to ₦2,500,000. What is the percentage increase?', '20%', '25%', '50%', '12.5%', '', 'B', '1'],
+                ['Numerical Reasoning', 'Of 120 applicants, 45 are female. What percentage of the applicants are male?', '37.5%', '62.5%', '55%', '75%', '', 'B', '1'],
+                ['Verbal Reasoning', 'Choose the word closest in meaning to "meticulous".', 'Careless', 'Careful and precise', 'Quick', 'Generous', '', 'B', '1'],
+                ['Verbal Reasoning', 'Which sentence is grammatically correct?', 'Each of the candidates have submitted.', 'Each of the candidates has submitted.', 'Each of the candidate have submitted.', 'Each candidates has submitted.', '', 'B', '1'],
+                ['Logical & Abstract Reasoning', 'What number comes next in the sequence 2, 6, 12, 20, 30, ...?', '36', '40', '42', '44', '', 'C', '1'],
+                ['Logical & Abstract Reasoning', 'Which is the odd one out?', 'Square', 'Triangle', 'Circle', 'Cube', '', 'D', '1'],
+                ['Mechanical Reasoning', 'Gear A (20 teeth) drives gear B (40 teeth). Gear A turns clockwise at 60 rpm. How does gear B turn?', 'Clockwise at 120 rpm', 'Anticlockwise at 30 rpm', 'Clockwise at 30 rpm', 'Anticlockwise at 120 rpm', '', 'B', '1'],
+                ['Mechanical Reasoning', 'On a lever, the load is 0.5 m from the pivot and the effort is 2 m from the pivot. What effort balances a 400 N load?', '100 N', '200 N', '800 N', '1600 N', '', 'A', '1'],
+            ] as $example) {
+                fputcsv($out, $example);
+            }
             fclose($out);
         }, 'cbt-questions-template.csv', ['Content-Type' => 'text/csv']);
     }
 
     /**
-     * @return array{body: string, mark: int, options: list<string>, correct: int}
+     * @return array{section: ?string, body: string, mark: int, options: list<string>, correct: int}
      */
     private function validated(Request $request): array
     {
         $data = $request->validate([
+            'section' => ['nullable', 'string', 'max:100'],
             'body' => ['required', 'string', 'max:5000'],
             'mark' => ['required', 'integer', 'min:1', 'max:20'],
             'options' => ['required', 'array', 'min:2', 'max:5'],
@@ -158,6 +172,7 @@ class QuestionController extends Controller
         }
 
         return [
+            'section' => trim((string) ($data['section'] ?? '')) ?: null,
             'body' => $data['body'],
             'mark' => (int) $data['mark'],
             'options' => $options,
@@ -166,11 +181,11 @@ class QuestionController extends Controller
     }
 
     /**
-     * @param  array{body: string, mark: int, options: list<string>, correct: int}  $data
+     * @param  array{section: ?string, body: string, mark: int, options: list<string>, correct: int}  $data
      */
     private function save(Question $question, array $data): void
     {
-        $question->fill(['body' => $data['body'], 'mark' => $data['mark']])->save();
+        $question->fill(['section' => $data['section'], 'body' => $data['body'], 'mark' => $data['mark']])->save();
 
         foreach ($data['options'] as $position => $body) {
             $question->options()->create(['body' => $body, 'is_correct' => $position === $data['correct'], 'position' => $position]);

@@ -68,7 +68,7 @@
                         <dt class="col-5 fw-normal text-secondary">Category</dt><dd class="col-7">{{ $vacancy->category->label() }}</dd>
                         <dt class="col-5 fw-normal text-secondary">Type</dt><dd class="col-7">{{ $vacancy->employment_type->label() }}</dd>
                         <dt class="col-5 fw-normal text-secondary">Grade</dt><dd class="col-7">{{ $vacancy->grade_level ?: '—' }}</dd>
-                        <dt class="col-5 fw-normal text-secondary">Positions</dt><dd class="col-7">{{ $vacancy->positions }}</dd>
+                        <dt class="col-5 fw-normal text-secondary">Positions</dt><dd class="col-7">{{ $vacancy->positions ?? 'Not stated' }}</dd>
                         <dt class="col-5 fw-normal text-secondary">Opens</dt><dd class="col-7">{{ $vacancy->opens_at->format('j M Y') }}</dd>
                         <dt class="col-5 fw-normal text-secondary">Closes</dt><dd class="col-7">{{ $vacancy->closes_at->format('j M Y') }}</dd>
                         <dt class="col-5 fw-normal text-secondary">Published</dt><dd class="col-7 mb-0">{{ $vacancy->published_at?->format('j M Y, g:i a') ?? '—' }}</dd>

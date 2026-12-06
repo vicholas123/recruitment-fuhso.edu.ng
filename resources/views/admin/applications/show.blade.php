@@ -30,6 +30,9 @@
                 <div class="card-header"><h3 class="card-title">Personal details</h3></div>
                 <div class="card-body">
                     <div class="datagrid">
+                        @if ($application->department_applied)
+                            <div class="datagrid-item" style="grid-column: 1 / -1"><div class="datagrid-title">Department applied to</div><div class="datagrid-content fw-bold">{{ $application->department_applied }}</div></div>
+                        @endif
                         <div class="datagrid-item"><div class="datagrid-title">Gender</div><div class="datagrid-content">{{ ucfirst($application->gender) }}</div></div>
                         <div class="datagrid-item"><div class="datagrid-title">Date of birth</div><div class="datagrid-content">{{ $application->date_of_birth->format('j M Y') }} ({{ $application->date_of_birth->age }} yrs)</div></div>
                         <div class="datagrid-item"><div class="datagrid-title">Marital status</div><div class="datagrid-content">{{ ucfirst($application->marital_status ?? '—') }}</div></div>

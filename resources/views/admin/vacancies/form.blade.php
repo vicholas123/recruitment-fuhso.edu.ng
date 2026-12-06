@@ -20,7 +20,8 @@
                         <x-form.input name="description" type="textarea" rows="6" label="Job description" :value="$vacancy->description" required />
                         <x-form.input name="responsibilities" type="textarea" rows="6" label="Duties and responsibilities" :value="$vacancy->responsibilities" />
                         <x-form.input name="requirements" type="textarea" rows="6" label="Qualifications and requirements" :value="$vacancy->requirements" required />
-                        <x-form.input name="how_to_apply" type="textarea" rows="3" label="Method of application / additional notes" :value="$vacancy->how_to_apply" class="mb-0" />
+                        <x-form.input name="how_to_apply" type="textarea" rows="3" label="Method of application / additional notes" :value="$vacancy->how_to_apply" />
+                        <x-form.input name="department_choices" type="textarea" rows="6" label="Departments applicants choose from (one per line)" :value="implode(PHP_EOL, $vacancy->department_choices ?? [])" hint="Use when one advert covers several departments, e.g. a teaching rank. Applicants must pick one. Leave empty for a single-department post." class="mb-0" />
                     </div>
                 </div>
             </div>
@@ -31,7 +32,7 @@
                         <x-form.select name="category" label="Staff category" :options="collect(\App\Enums\JobCategory::cases())->mapWithKeys(fn ($case) => [$case->value => $case->label()])" :value="$vacancy->category" required />
                         <x-form.select name="employment_type" label="Employment type" :options="collect(\App\Enums\EmploymentType::cases())->mapWithKeys(fn ($case) => [$case->value => $case->label()])" :value="$vacancy->employment_type" required />
                         <x-form.input name="grade_level" label="Grade / salary scale" :value="$vacancy->grade_level" placeholder="e.g. CONUASS 2 / CONHESS 9" />
-                        <x-form.input name="positions" type="number" min="1" label="Number of positions" :value="$vacancy->positions" required />
+                        <x-form.input name="positions" type="number" min="1" label="Number of positions" :value="$vacancy->positions" hint="Leave empty if the advert does not state a number." />
                         <x-form.input name="opens_at" type="date" label="Opening date" :value="$vacancy->opens_at?->format('Y-m-d')" required />
                         <x-form.input name="closes_at" type="date" label="Closing date" :value="$vacancy->closes_at?->format('Y-m-d')" required class="mb-0" />
                     </div>

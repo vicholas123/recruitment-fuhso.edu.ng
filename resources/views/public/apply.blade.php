@@ -20,6 +20,13 @@
     <form method="POST" action="{{ route('applications.store', $vacancy) }}" enctype="multipart/form-data" class="maxw-none">
         @csrf
 
+        @if ($vacancy->department_choices)
+            <fieldset class="usa-fieldset form-section">
+                <legend class="usa-legend">Department applied to</legend>
+                <x-usa.select name="department_applied" label="Department you are applying to" :options="array_combine($vacancy->department_choices, $vacancy->department_choices)" required placeholder="- Select department -" />
+            </fieldset>
+        @endif
+
         <fieldset class="usa-fieldset form-section">
             <legend class="usa-legend">Section A: Personal information</legend>
             <div class="grid-row grid-gap-2">

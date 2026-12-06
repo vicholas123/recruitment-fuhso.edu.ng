@@ -53,8 +53,8 @@
                                 <a href="{{ route('admin.applications.show', $application) }}" class="fw-semibold">{{ $application->surname }} {{ $application->first_name }} {{ $application->other_names }}</a>
                                 <div class="small text-secondary">{{ $application->application_number }} &middot; {{ $application->email }}</div>
                             </td>
-                            @unless ($vacancy)<td class="small">{{ $application->vacancy->title }}</td>@endunless
-                            <td class="small">{{ $application->highest_qualification }}<div class="text-secondary">{{ $application->discipline }}</div></td>
+                            @unless ($vacancy)<td class="small">{{ $application->vacancy->title }}@if ($application->department_applied)<div class="text-secondary">{{ $application->department_applied }}</div>@endif</td>@endunless
+                            <td class="small">{{ $application->highest_qualification }}<div class="text-secondary">{{ $application->discipline }}</div>@if ($vacancy && $application->department_applied)<div class="text-secondary">Dept: {{ $application->department_applied }}</div>@endif</td>
                             <td class="text-center">{{ $application->years_of_experience }}</td>
                             <td><span class="badge {{ $application->status->badge() }}">{{ $application->status->label() }}</span></td>
                             <td class="text-end">{{ $application->cbt_score !== null ? $application->cbt_score.'%' : '—' }}</td>

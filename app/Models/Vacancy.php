@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 #[Fillable([
-    'title', 'department_id', 'category', 'employment_type', 'grade_level', 'positions',
+    'title', 'department_id', 'department_choices', 'category', 'employment_type', 'grade_level', 'positions',
     'summary', 'description', 'responsibilities', 'requirements', 'how_to_apply',
     'opens_at', 'closes_at',
 ])]
@@ -39,6 +39,7 @@ class Vacancy extends Model
     protected function casts(): array
     {
         return [
+            'department_choices' => 'array',
             'category' => JobCategory::class,
             'employment_type' => EmploymentType::class,
             'status' => VacancyStatus::class,

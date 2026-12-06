@@ -50,9 +50,12 @@ class ExamController extends Controller
 
     public function show(Exam $exam): View
     {
+        $questions = $exam->questions()->with('options')->orderBy('id')->get();
+        $sectionOrder = $questions->map(fn ($question) => (string) $question->section)->unique()->values()->flip();
+
         return view('admin.exams.show', [
             'exam' => $exam->load('vacancy')->loadCount(['questions', 'attempts']),
-            'questions' => $exam->questions()->with('options')->get(),
+            'questions' => $questions->sortBy(fn ($question) => $sectionOrder[(string) $question->section])->values(),
         ]);
     }
 
@@ -110,18 +113,33 @@ class ExamController extends Controller
 
     public function exportResults(Exam $exam): StreamedResponse
     {
-        $attempts = $exam->attempts()->with('application')->orderByDesc('percentage');
+        $attempts = $exam->attempts()->with(['application', 'answers.option'])->orderByDesc('percentage');
+        $questions = $exam->questions()->get(['id', 'section', 'mark'])->keyBy('id');
+        $sections = $questions->pluck('section')->filter()->unique()->values();
 
-        return response()->streamDownload(function () use ($attempts, $exam) {
+        return response()->streamDownload(function () use ($attempts, $exam, $questions, $sections) {
             $out = fopen('php://output', 'w');
-            fputcsv($out, ['Application No.', 'Name', 'Email', 'Phone', 'Status', 'Started', 'Submitted', 'Score', 'Total', 'Percentage', 'Result']);
+            fputcsv($out, [
+                'Application No.', 'Name', 'Email', 'Phone', 'Status', 'Started', 'Submitted', 'Score', 'Total', 'Percentage', 'Result',
+                ...$sections->map(fn ($section) => $section.' (score/total)'),
+            ]);
 
-            $attempts->lazy()->each(function ($attempt) use ($out, $exam) {
+            $attempts->lazy()->each(function ($attempt) use ($out, $exam, $questions, $sections) {
+                $asked = $questions->only($attempt->question_order ?? []);
+                $correct = $attempt->answers->filter(fn ($answer) => $answer->option?->is_correct)->pluck('question_id');
+
                 fputcsv($out, [
                     $attempt->application->application_number, $attempt->application->fullName(), $attempt->application->email,
                     $attempt->application->phone, $attempt->status->label(), $attempt->started_at?->format('Y-m-d H:i'),
                     $attempt->submitted_at?->format('Y-m-d H:i'), $attempt->score, $attempt->total_marks, $attempt->percentage,
                     $attempt->percentage === null ? '' : ((float) $attempt->percentage >= $exam->pass_mark ? 'Pass' : 'Fail'),
+                    ...$sections->map(function ($section) use ($asked, $correct, $attempt) {
+                        $inSection = $asked->where('section', $section);
+
+                        return $attempt->submitted_at
+                            ? $inSection->whereIn('id', $correct)->sum('mark').'/'.$inSection->sum('mark')
+                            : '';
+                    }),
                 ]);
             });
 

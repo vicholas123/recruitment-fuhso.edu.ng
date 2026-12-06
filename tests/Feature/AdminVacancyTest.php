@@ -5,6 +5,7 @@ use App\Models\Department;
 use App\Models\Exam;
 use App\Models\User;
 use App\Models\Vacancy;
+use Database\Seeders\StaffAdvertOctober2025Seeder;
 
 it('requires staff sign in for the admin area', function () {
     $this->get(route('admin.dashboard'))->assertRedirect(route('admin.login'));
@@ -104,4 +105,21 @@ it('refuses an active test whose window closes too soon and warns when a window 
     $this->actingAs($admin)->put(route('admin.exams.update', $exam), [...$payload, 'is_active' => null, 'available_until' => now()->subMinute()->format('Y-m-d\\TH:i')])
         ->assertSessionHasNoErrors();
     $this->actingAs($admin)->get(route('admin.exams.show', $exam))->assertSee('Candidates can no longer start this test');
+});
+
+it('loads the October 2025 staff advert as 13 published vacancies and is safe to run twice', function () {
+    $this->seed(StaffAdvertOctober2025Seeder::class);
+    $this->seed(StaffAdvertOctober2025Seeder::class);
+
+    expect(Vacancy::count())->toBe(13)
+        ->and(Vacancy::where('category', 'academic')->count())->toBe(6)
+        ->and(Vacancy::where('title', 'Professor')->sole()->department_choices)->toHaveCount(54)
+        ->and(Vacancy::where('title', 'Medical Laboratory Scientist I')->sole()->grade_level)->toBe('CONHESS 8')
+        ->and(Vacancy::where('status', 'published')->count())->toBe(13);
+
+    $this->travelTo('2026-12-10');
+    $this->get(route('home'))->assertSee('Associate Professor')->assertSee('Quantity Surveyor I');
+    $professor = Vacancy::where('title', 'Professor')->sole();
+    $this->get(route('vacancies.show', $professor))->assertOk()->assertSee('Faculty of Computing');
+    $this->get(route('applications.create', $professor))->assertOk()->assertSee('Human Anatomy (Faculty of Basic Medical Sciences, College of Medicine)', false);
 });

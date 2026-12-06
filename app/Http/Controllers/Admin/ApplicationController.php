@@ -134,11 +134,11 @@ class ApplicationController extends Controller
 
         return response()->streamDownload(function () use ($applications) {
             $out = fopen('php://output', 'w');
-            fputcsv($out, ['Application No.', 'Vacancy', 'Reference', 'Title', 'Surname', 'First Name', 'Other Names', 'Email', 'Phone', 'Gender', 'Date of Birth', 'State', 'LGA', 'Qualification', 'Discipline', 'Institution', 'Graduation Year', 'Experience (yrs)', 'Current Employer', 'Status', 'CBT Score (%)', 'Applied On']);
+            fputcsv($out, ['Application No.', 'Vacancy', 'Reference', 'Department Applied', 'Title', 'Surname', 'First Name', 'Other Names', 'Email', 'Phone', 'Gender', 'Date of Birth', 'State', 'LGA', 'Qualification', 'Discipline', 'Institution', 'Graduation Year', 'Experience (yrs)', 'Current Employer', 'Status', 'CBT Score (%)', 'Applied On']);
 
             $applications->lazy()->each(function (Application $application) use ($out) {
                 fputcsv($out, [
-                    $application->application_number, $application->vacancy->title, $application->vacancy->reference,
+                    $application->application_number, $application->vacancy->title, $application->vacancy->reference, $application->department_applied,
                     $application->title, $application->surname, $application->first_name, $application->other_names,
                     $application->email, $application->phone, ucfirst($application->gender), $application->date_of_birth->format('Y-m-d'),
                     $application->state_of_origin, $application->lga, $application->highest_qualification, $application->discipline,
@@ -169,7 +169,8 @@ class ApplicationController extends Controller
                             ->orWhere('other_names', 'like', "%{$word}%")
                             ->orWhere('email', 'like', "%{$word}%")
                             ->orWhere('phone', 'like', "%{$word}%")
-                            ->orWhere('application_number', 'like', "%{$word}%"));
+                            ->orWhere('application_number', 'like', "%{$word}%")
+                            ->orWhere('department_applied', 'like', "%{$word}%"));
                     }
                 });
             });

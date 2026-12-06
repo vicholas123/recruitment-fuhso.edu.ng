@@ -32,14 +32,14 @@ class VacancyController extends Controller
     public function create(): View
     {
         return view('admin.vacancies.form', [
-            'vacancy' => new Vacancy(['opens_at' => today(), 'closes_at' => today()->addWeeks(4), 'positions' => 1]),
+            'vacancy' => new Vacancy(['opens_at' => today(), 'closes_at' => today()->addWeeks(4)]),
             'departments' => Department::orderBy('name')->get(['id', 'name']),
         ]);
     }
 
     public function store(VacancyRequest $request): RedirectResponse
     {
-        $vacancy = new Vacancy($request->validated());
+        $vacancy = new Vacancy($request->vacancyData());
         $vacancy->forceFill(['status' => VacancyStatus::Draft, 'created_by' => $request->user()->id])->save();
 
         return redirect()->route('admin.vacancies.show', $vacancy)->with('success', 'Vacancy saved as draft. Publish it when it is ready to appear on the portal.');
@@ -65,7 +65,7 @@ class VacancyController extends Controller
 
     public function update(VacancyRequest $request, Vacancy $vacancy): RedirectResponse
     {
-        $vacancy->update($request->validated());
+        $vacancy->update($request->vacancyData());
 
         return redirect()->route('admin.vacancies.show', $vacancy)->with('success', 'Vacancy updated.');
     }

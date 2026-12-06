@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
-    'vacancy_id', 'title', 'surname', 'first_name', 'other_names', 'email', 'phone', 'gender',
+    'vacancy_id', 'department_applied', 'title', 'surname', 'first_name', 'other_names', 'email', 'phone', 'gender',
     'date_of_birth', 'marital_status', 'nationality', 'state_of_origin', 'lga', 'address',
     'highest_qualification', 'discipline', 'institution', 'graduation_year', 'years_of_experience',
     'current_employer', 'current_position', 'professional_body', 'cover_letter',

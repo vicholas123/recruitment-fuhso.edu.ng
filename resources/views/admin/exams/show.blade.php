@@ -40,6 +40,9 @@
                 <div class="card-header"><h3 class="card-title">Question bank</h3></div>
                 <div class="list-group list-group-flush">
                     @forelse ($questions as $index => $question)
+                        @if ($index === 0 || $questions[$index - 1]->section !== $question->section)
+                            <div class="list-group-item bg-light fw-bold text-uppercase small">{{ $question->section ?? 'No section' }} <span class="text-secondary fw-normal">({{ $questions->where('section', $question->section)->count() }})</span></div>
+                        @endif
                         <div class="list-group-item">
                             <div class="d-flex justify-content-between gap-2">
                                 <div class="fw-semibold">{{ $index + 1 }}. {!! nl2br(e($question->body)) !!}</div>
@@ -77,7 +80,7 @@
                 @csrf
                 <div class="card-header"><h3 class="card-title">Import from CSV</h3></div>
                 <div class="card-body">
-                    <p class="small text-secondary">Columns: question, option_a to option_e, answer (A&ndash;E), mark. Prepare it in Excel and save as CSV. <a href="{{ route('admin.exams.questions.template') }}">Download template</a></p>
+                    <p class="small text-secondary">Columns: section, question, option_a to option_e, answer (A&ndash;E), mark. The section column is optional (e.g. Numerical Reasoning, Verbal Reasoning). Fill it in Excel and save as <strong>CSV UTF-8</strong>. <a href="{{ route('admin.exams.questions.template') }}">Download template with examples</a></p>
                     <input type="file" name="file" accept=".csv,text/csv" class="form-control" required>
                 </div>
                 <div class="card-footer text-end"><button class="btn btn-outline-primary"><i class="ti ti-upload me-1"></i> Import</button></div>
