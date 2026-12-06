@@ -1,0 +1,83 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\AttemptStatus;
+use Database\Factories\ExamAttemptFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+#[Fillable(['exam_id', 'application_id', 'token_hash', 'invited_at'])]
+class ExamAttempt extends Model
+{
+    /** @use HasFactory<ExamAttemptFactory> */
+    use HasFactory;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'status' => AttemptStatus::class,
+            'question_order' => 'array',
+            'invited_at' => 'datetime',
+            'started_at' => 'datetime',
+            'ends_at' => 'datetime',
+            'submitted_at' => 'datetime',
+            'percentage' => 'decimal:2',
+        ];
+    }
+
+    public static function hashToken(string $token): string
+    {
+        return hash('sha256', $token);
+    }
+
+    public static function findByToken(string $token): ?self
+    {
+        return static::where('token_hash', static::hashToken($token))->first();
+    }
+
+    public function hasTimeLeft(): bool
+    {
+        return $this->status === AttemptStatus::InProgress && $this->ends_at->isFuture();
+    }
+
+    public function secondsLeft(): int
+    {
+        return (int) max(0, now()->diffInSeconds($this->ends_at, false));
+    }
+
+    public function passed(): bool
+    {
+        return $this->percentage !== null && (float) $this->percentage >= $this->exam->pass_mark;
+    }
+
+    /**
+     * @return BelongsTo<Exam, $this>
+     */
+    public function exam(): BelongsTo
+    {
+        return $this->belongsTo(Exam::class);
+    }
+
+    /**
+     * @return BelongsTo<Application, $this>
+     */
+    public function application(): BelongsTo
+    {
+        return $this->belongsTo(Application::class);
+    }
+
+    /**
+     * @return HasMany<AttemptAnswer, $this>
+     */
+    public function answers(): HasMany
+    {
+        return $this->hasMany(AttemptAnswer::class);
+    }
+}

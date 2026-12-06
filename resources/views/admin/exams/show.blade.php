@@ -1,0 +1,81 @@
+@extends('layouts.admin', ['title' => $exam->title])
+
+@section('pretitle', $exam->vacancy->title.' · '.$exam->vacancy->reference)
+
+@section('actions')
+    <a href="{{ route('admin.exams.results', $exam) }}" class="btn btn-outline-secondary"><i class="ti ti-chart-bar me-1"></i> Results</a>
+    <a href="{{ route('admin.exams.edit', $exam) }}" class="btn btn-outline-secondary"><i class="ti ti-settings me-1"></i> Settings</a>
+    <a href="{{ route('admin.applications.index', ['vacancy' => $exam->vacancy_id, 'status' => 'shortlisted']) }}" class="btn btn-primary"><i class="ti ti-mail me-1"></i> Invite candidates</a>
+@endsection
+
+@section('content')
+    <div class="row row-cards mb-3">
+        <div class="col-md-3"><div class="card card-sm"><div class="card-body"><div class="text-secondary small">Status</div><div class="fw-semibold">{{ $exam->is_active ? 'Active' : 'Inactive' }}</div></div></div></div>
+        <div class="col-md-3"><div class="card card-sm"><div class="card-body"><div class="text-secondary small">Questions in bank</div><div class="fw-semibold">{{ $exam->questions_count }} (each candidate gets {{ $exam->questionCount() }})</div></div></div></div>
+        <div class="col-md-3"><div class="card card-sm"><div class="card-body"><div class="text-secondary small">Duration / pass mark</div><div class="fw-semibold">{{ $exam->duration_minutes }} min / {{ $exam->pass_mark }}%</div></div></div></div>
+        <div class="col-md-3"><div class="card card-sm"><div class="card-body"><div class="text-secondary small">Window</div><div class="fw-semibold small">{{ $exam->available_from->format('j M, g:i a') }} &ndash; {{ $exam->available_until->format('j M Y, g:i a') }}</div></div></div></div>
+    </div>
+
+    @if (! $exam->is_active)
+        <div class="alert alert-warning">This test is inactive. Candidates who open their link will be told it is not open yet. Turn it on in <a href="{{ route('admin.exams.edit', $exam) }}">Settings</a> when the questions are ready.</div>
+    @endif
+
+    <div class="row row-cards">
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-header"><h3 class="card-title">Question bank</h3></div>
+                <div class="list-group list-group-flush">
+                    @forelse ($questions as $index => $question)
+                        <div class="list-group-item">
+                            <div class="d-flex justify-content-between gap-2">
+                                <div class="fw-semibold">{{ $index + 1 }}. {!! nl2br(e($question->body)) !!}</div>
+                                <div class="text-nowrap">
+                                    <span class="badge bg-secondary-lt">{{ $question->mark }} {{ Str::plural('mark', $question->mark) }}</span>
+                                    <a href="{{ route('admin.questions.edit', $question) }}" class="btn btn-sm btn-ghost-secondary" title="Edit"><i class="ti ti-pencil"></i></a>
+                                    <form method="POST" action="{{ route('admin.questions.destroy', $question) }}" class="d-inline" data-confirm="Delete this question?">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button class="btn btn-sm btn-ghost-danger" title="Delete"><i class="ti ti-trash"></i></button>
+                                    </form>
+                                </div>
+                            </div>
+                            <ol type="A" class="mb-0 mt-1 small">
+                                @foreach ($question->options as $option)
+                                    <li class="{{ $option->is_correct ? 'text-success fw-semibold' : '' }}">{{ $option->body }} @if ($option->is_correct)<i class="ti ti-check"></i>@endif</li>
+                                @endforeach
+                            </ol>
+                        </div>
+                    @empty
+                        <div class="list-group-item text-secondary">No questions yet. Add them one by one or import a CSV file.</div>
+                    @endforelse
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <form method="POST" action="{{ route('admin.exams.questions.store', $exam) }}" class="card">
+                @csrf
+                <div class="card-header"><h3 class="card-title">Add question</h3></div>
+                <div class="card-body">@include('admin.exams._question-fields')</div>
+                <div class="card-footer text-end"><button class="btn btn-primary">Add question</button></div>
+            </form>
+
+            <form method="POST" action="{{ route('admin.exams.questions.import', $exam) }}" enctype="multipart/form-data" class="card">
+                @csrf
+                <div class="card-header"><h3 class="card-title">Import from CSV</h3></div>
+                <div class="card-body">
+                    <p class="small text-secondary">Columns: question, option_a to option_e, answer (A&ndash;E), mark. Prepare it in Excel and save as CSV. <a href="{{ route('admin.exams.questions.template') }}">Download template</a></p>
+                    <input type="file" name="file" accept=".csv,text/csv" class="form-control" required>
+                </div>
+                <div class="card-footer text-end"><button class="btn btn-outline-primary"><i class="ti ti-upload me-1"></i> Import</button></div>
+            </form>
+
+            @if ($exam->attempts_count === 0)
+                <form method="POST" action="{{ route('admin.exams.destroy', $exam) }}" data-confirm="Delete this test and all its questions?" class="text-end">
+                    @csrf
+                    @method('DELETE')
+                    <button class="btn btn-link text-danger btn-sm">Delete test</button>
+                </form>
+            @endif
+        </div>
+    </div>
+@endsection

@@ -1,0 +1,76 @@
+@extends('layouts.admin', ['title' => $vacancy ? 'Applicants: '.$vacancy->title : 'Applications'])
+
+@section('pretitle', $vacancy?->reference ?? 'All vacancies')
+
+@section('actions')
+    <a href="{{ route('admin.applications.export', request()->query()) }}" class="btn btn-outline-secondary"><i class="ti ti-download me-1"></i> Export CSV</a>
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#notify-modal"><i class="ti ti-mail me-1"></i> Notify selected</button>
+@endsection
+
+@section('content')
+    <div class="card">
+        <div class="card-header">
+            <form method="GET" class="row g-2 w-100">
+                <div class="col-md-4">
+                    <select name="vacancy" class="form-select" onchange="this.form.submit()">
+                        <option value="">All vacancies</option>
+                        @foreach ($vacancies as $option)
+                            <option value="{{ $option->id }}" @selected($vacancy?->id === $option->id)>{{ $option->title }} ({{ $option->reference }})</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select name="status" class="form-select">
+                        <option value="">All stages</option>
+                        @foreach (\App\Enums\ApplicationStatus::cases() as $status)
+                            <option value="{{ $status->value }}" @selected(request('status') === $status->value)>{{ $status->label() }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-3"><input type="search" name="q" value="{{ request('q') }}" class="form-control" placeholder="Name, email, phone or app. no."></div>
+                <div class="col-md-2 d-flex gap-2"><button class="btn btn-outline-primary">Filter</button><a href="{{ route('admin.applications.index') }}" class="btn btn-link px-1">Reset</a></div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table card-table table-vcenter">
+                <thead>
+                    <tr>
+                        <th class="w-1"><input type="checkbox" class="form-check-input" data-check-all="input[name='application_ids[]']" aria-label="Select all"></th>
+                        <th>Applicant</th>
+                        @unless ($vacancy)<th>Vacancy</th>@endunless
+                        <th>Qualification</th>
+                        <th class="text-center">Exp.</th>
+                        <th>Stage</th>
+                        <th class="text-end">CBT</th>
+                        <th>Applied</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($applications as $application)
+                        <tr>
+                            <td><input type="checkbox" class="form-check-input" name="application_ids[]" value="{{ $application->id }}" form="notify-form" aria-label="Select"></td>
+                            <td>
+                                <a href="{{ route('admin.applications.show', $application) }}" class="fw-semibold">{{ $application->surname }} {{ $application->first_name }} {{ $application->other_names }}</a>
+                                <div class="small text-secondary">{{ $application->application_number }} &middot; {{ $application->email }}</div>
+                            </td>
+                            @unless ($vacancy)<td class="small">{{ $application->vacancy->title }}</td>@endunless
+                            <td class="small">{{ $application->highest_qualification }}<div class="text-secondary">{{ $application->discipline }}</div></td>
+                            <td class="text-center">{{ $application->years_of_experience }}</td>
+                            <td><span class="badge {{ $application->status->badge() }}">{{ $application->status->label() }}</span></td>
+                            <td class="text-end">{{ $application->cbt_score !== null ? $application->cbt_score.'%' : '—' }}</td>
+                            <td class="text-nowrap small">{{ $application->created_at->format('j M Y') }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="8" class="text-secondary">No applications match these filters.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer d-flex justify-content-between align-items-center">
+            <span class="small text-secondary">{{ $applications->total() }} application(s)</span>
+            {{ $applications->links() }}
+        </div>
+    </div>
+
+    @include('admin.applications._notify-modal', ['exams' => $exams])
+@endsection

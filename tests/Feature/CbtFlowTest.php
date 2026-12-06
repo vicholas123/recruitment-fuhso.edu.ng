@@ -1,0 +1,242 @@
+<?php
+
+use App\Mail\ApplicantNotice;
+use App\Models\Application;
+use App\Models\Exam;
+use App\Models\ExamAttempt;
+use App\Models\Question;
+use App\Models\User;
+use App\Services\CbtService;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Mail;
+
+function examWithQuestions(int $count = 3, array $attributes = []): Exam
+{
+    $exam = Exam::factory()->create($attributes);
+
+    foreach (range(1, $count) as $number) {
+        $question = Question::factory()->create(['exam_id' => $exam->id, 'body' => "Question {$number}", 'mark' => 1]);
+        $question->options()->createMany([
+            ['body' => "Right {$number}", 'is_correct' => true, 'position' => 0],
+            ['body' => "Wrong {$number}", 'is_correct' => false, 'position' => 1],
+        ]);
+    }
+
+    return $exam;
+}
+
+function inviteToken(Exam $exam, Application $application): string
+{
+    return app(CbtService::class)->invite($exam, $application);
+}
+
+it('notifies selected applicants with a personal CBT link and records the notice', function () {
+    Mail::fake();
+    $exam = examWithQuestions();
+    $applications = Application::factory()->count(2)->create(['vacancy_id' => $exam->vacancy_id]);
+
+    $this->actingAs(User::factory()->create())->post(route('admin.applications.notify'), [
+        'application_ids' => $applications->pluck('id')->all(),
+        'subject' => 'Invitation to Computer-Based Test',
+        'body' => 'You have been shortlisted.',
+        'exam_id' => $exam->id,
+    ])->assertSessionHas('success', 'Notification sent to 2 applicant(s).');
+
+    Mail::assertQueued(ApplicantNotice::class, 2);
+    Mail::assertQueued(ApplicantNotice::class, fn ($mail) => str_contains($mail->cbtLink, '/cbt/'));
+    expect(ExamAttempt::count())->toBe(2)
+        ->and($applications->first()->fresh()->status->value)->toBe('cbt_invited')
+        ->and($applications->first()->messages()->count())->toBe(1);
+});
+
+it('moves applicants to a stage without a CBT link', function () {
+    Mail::fake();
+    $application = Application::factory()->create();
+
+    $this->actingAs(User::factory()->create())->post(route('admin.applications.notify'), [
+        'application_ids' => [$application->id],
+        'subject' => 'Outcome',
+        'body' => 'Not successful.',
+        'status' => 'unsuccessful',
+    ]);
+
+    expect($application->fresh()->status->value)->toBe('unsuccessful');
+    Mail::assertQueued(ApplicantNotice::class, fn ($mail) => $mail->cbtLink === null);
+});
+
+it('skips applicants whose vacancy differs from the test', function () {
+    Mail::fake();
+    $exam = examWithQuestions();
+    $other = Application::factory()->create();
+
+    $this->actingAs(User::factory()->create())->post(route('admin.applications.notify'), [
+        'application_ids' => [$other->id], 'subject' => 'CBT', 'body' => 'Invite', 'exam_id' => $exam->id,
+    ])->assertSessionHas('error');
+
+    Mail::assertNothingQueued();
+    expect(ExamAttempt::count())->toBe(0);
+});
+
+it('stores only a hash of the CBT token and rejects unknown links', function () {
+    $exam = examWithQuestions();
+    $application = Application::factory()->create(['vacancy_id' => $exam->vacancy_id]);
+    $token = inviteToken($exam, $application);
+
+    expect(ExamAttempt::sole()->token_hash)->toBe(hash('sha256', $token))->not->toBe($token);
+    $this->get(route('cbt.welcome', 'not-a-real-token'))->assertNotFound();
+    $this->get(route('cbt.welcome', $token))->assertOk()->assertSee($application->application_number);
+});
+
+it('requires the matching application number to start', function () {
+    $exam = examWithQuestions();
+    $application = Application::factory()->create(['vacancy_id' => $exam->vacancy_id]);
+    $token = inviteToken($exam, $application);
+
+    $this->post(route('cbt.start', $token), ['application_number' => 'FUHSO-REC-00-99999', 'confirm' => '1'])
+        ->assertSessionHasErrors('application_number');
+
+    expect(ExamAttempt::sole()->status->value)->toBe('invited');
+});
+
+it('runs a full test: start, answer, submit and mark', function () {
+    $exam = examWithQuestions(4, ['duration_minutes' => 30]);
+    $application = Application::factory()->create(['vacancy_id' => $exam->vacancy_id]);
+    $token = inviteToken($exam, $application);
+
+    $this->post(route('cbt.start', $token), ['application_number' => $application->application_number, 'confirm' => '1'])
+        ->assertRedirect(route('cbt.test', $token));
+
+    $attempt = ExamAttempt::sole();
+    expect($attempt->status->value)->toBe('in_progress')
+        ->and($attempt->question_order)->toHaveCount(4)
+        ->and($attempt->secondsLeft())->toBeGreaterThan(1790);
+
+    $page = $this->get(route('cbt.test', $token))->assertOk()->assertSee('Question 1 of 4');
+    expect($page->getContent())->not->toContain('is_correct');
+
+    $questions = Question::with('options')->get();
+    foreach ($questions->take(3) as $index => $question) {
+        $option = $index < 2 ? $question->options->firstWhere('is_correct', true) : $question->options->firstWhere('is_correct', false);
+        $this->postJson(route('cbt.answer', $token), ['question_id' => $question->id, 'option_id' => $option->id])->assertOk();
+    }
+
+    $first = $questions->first();
+    $this->postJson(route('cbt.answer', $token), ['question_id' => $first->id, 'option_id' => $first->options->firstWhere('is_correct', false)->id]);
+    $this->postJson(route('cbt.answer', $token), ['question_id' => $first->id, 'option_id' => $first->options->firstWhere('is_correct', true)->id]);
+
+    $this->post(route('cbt.submit', $token))->assertRedirect(route('cbt.finished', $token));
+
+    $attempt->refresh();
+    expect($attempt->status->value)->toBe('submitted')
+        ->and($attempt->score)->toBe(2)
+        ->and($attempt->total_marks)->toBe(4)
+        ->and((float) $attempt->percentage)->toBe(50.0)
+        ->and($application->fresh()->status->value)->toBe('cbt_completed')
+        ->and((float) $application->fresh()->cbt_score)->toBe(50.0);
+
+    $this->get(route('cbt.test', $token))->assertRedirect(route('cbt.finished', $token));
+    $this->post(route('cbt.start', $token), ['application_number' => $application->application_number, 'confirm' => '1']);
+    expect($attempt->fresh()->submitted_at->equalTo($attempt->submitted_at))->toBeTrue();
+});
+
+it('ignores answers to questions outside the candidate set or with a foreign option', function () {
+    $exam = examWithQuestions(2);
+    $otherQuestion = examWithQuestions(1)->questions()->with('options')->first();
+    $application = Application::factory()->create(['vacancy_id' => $exam->vacancy_id]);
+    $token = inviteToken($exam, $application);
+    $this->post(route('cbt.start', $token), ['application_number' => $application->application_number, 'confirm' => '1']);
+    $own = $exam->questions()->first();
+
+    $this->postJson(route('cbt.answer', $token), ['question_id' => $otherQuestion->id, 'option_id' => $otherQuestion->options->first()->id])->assertOk();
+    $this->postJson(route('cbt.answer', $token), ['question_id' => $own->id, 'option_id' => $otherQuestion->options->first()->id])->assertOk();
+
+    expect(ExamAttempt::sole()->answers()->count())->toBe(0);
+});
+
+it('gives each candidate only the configured number of questions', function () {
+    $exam = examWithQuestions(10, ['questions_per_candidate' => 4]);
+    $application = Application::factory()->create(['vacancy_id' => $exam->vacancy_id]);
+    $token = inviteToken($exam, $application);
+
+    $this->post(route('cbt.start', $token), ['application_number' => $application->application_number, 'confirm' => '1']);
+
+    expect(ExamAttempt::sole()->question_order)->toHaveCount(4);
+});
+
+it('submits automatically when time runs out', function () {
+    $exam = examWithQuestions(2, ['duration_minutes' => 10]);
+    $application = Application::factory()->create(['vacancy_id' => $exam->vacancy_id]);
+    $token = inviteToken($exam, $application);
+    $this->post(route('cbt.start', $token), ['application_number' => $application->application_number, 'confirm' => '1']);
+
+    $this->travel(11)->minutes();
+
+    $this->postJson(route('cbt.answer', $token), ['question_id' => $exam->questions()->first()->id, 'option_id' => null])
+        ->assertStatus(409)->assertJson(['submitted' => true]);
+    expect(ExamAttempt::sole()->status->value)->toBe('submitted');
+});
+
+it('marks abandoned attempts from the scheduled command', function () {
+    $exam = examWithQuestions(2, ['duration_minutes' => 10]);
+    $application = Application::factory()->create(['vacancy_id' => $exam->vacancy_id]);
+    $token = inviteToken($exam, $application);
+    $this->post(route('cbt.start', $token), ['application_number' => $application->application_number, 'confirm' => '1']);
+
+    $this->travel(11)->minutes();
+    $this->artisan('cbt:submit-expired')->expectsOutput('1 expired attempt(s) submitted.')->assertSuccessful();
+
+    expect(ExamAttempt::sole()->status->value)->toBe('submitted')
+        ->and($application->fresh()->status->value)->toBe('cbt_completed');
+});
+
+it('ends the clock at the close of the test window', function () {
+    $exam = examWithQuestions(2, ['duration_minutes' => 60, 'available_until' => now()->addMinutes(15)]);
+    $application = Application::factory()->create(['vacancy_id' => $exam->vacancy_id]);
+    $token = inviteToken($exam, $application);
+
+    $this->post(route('cbt.start', $token), ['application_number' => $application->application_number, 'confirm' => '1']);
+
+    expect(ExamAttempt::sole()->secondsLeft())->toBeLessThanOrEqual(15 * 60);
+});
+
+it('does not let a candidate start outside the test window or when inactive', function () {
+    $exam = examWithQuestions(2, ['is_active' => false]);
+    $application = Application::factory()->create(['vacancy_id' => $exam->vacancy_id]);
+    $token = inviteToken($exam, $application);
+
+    $this->post(route('cbt.start', $token), ['application_number' => $application->application_number, 'confirm' => '1'])
+        ->assertSessionHasErrors('application_number');
+    expect(ExamAttempt::sole()->status->value)->toBe('invited');
+});
+
+it('freezes questions once a candidate has started', function () {
+    $exam = examWithQuestions(2);
+    $application = Application::factory()->create(['vacancy_id' => $exam->vacancy_id]);
+    $token = inviteToken($exam, $application);
+    $this->post(route('cbt.start', $token), ['application_number' => $application->application_number, 'confirm' => '1']);
+
+    $this->actingAs(User::factory()->create())
+        ->delete(route('admin.questions.destroy', $exam->questions()->first()))
+        ->assertSessionHas('error');
+
+    expect($exam->questions()->count())->toBe(2);
+});
+
+it('imports questions from CSV and reports bad lines', function () {
+    $exam = Exam::factory()->create();
+    $csv = "question,option_a,option_b,option_c,option_d,option_e,answer,mark\n"
+        ."What is 2+2?,3,4,5,,,B,2\n"
+        ."Missing answer,Yes,No,,,,,1\n"
+        ."Answer not filled,Yes,No,,,,D,1\n";
+    $file = UploadedFile::fake()->createWithContent('questions.csv', $csv);
+
+    $this->actingAs(User::factory()->create())
+        ->post(route('admin.exams.questions.import', $exam), ['file' => $file])
+        ->assertSessionHas('success', '1 question(s) imported.')
+        ->assertSessionHas('error');
+
+    $question = $exam->questions()->with('options')->sole();
+    expect($question->mark)->toBe(2)
+        ->and($question->options)->toHaveCount(3)
+        ->and($question->options->firstWhere('is_correct', true)->body)->toBe('4');
+});
