@@ -3,7 +3,9 @@
 @section('pretitle', 'Overview')
 
 @section('actions')
+    @can('vacancies.create')
     <a href="{{ route('admin.vacancies.create') }}" class="btn btn-primary"><i class="ti ti-plus me-1"></i> New vacancy</a>
+    @endcan
 @endsection
 
 @section('content')
@@ -27,6 +29,7 @@
 
     <div class="row row-cards">
         <div class="col-lg-4">
+            @can('applications.view')
             <div class="card">
                 <div class="card-header"><h3 class="card-title">Applications by stage</h3></div>
                 <div class="list-group list-group-flush">
@@ -38,8 +41,10 @@
                     @endforeach
                 </div>
             </div>
+            @endcan
         </div>
         <div class="col-lg-8">
+            @can('vacancies.view')
             <div class="card mb-3">
                 <div class="card-header"><h3 class="card-title">Closing within 7 days</h3></div>
                 <div class="table-responsive">
@@ -59,6 +64,8 @@
                     </table>
                 </div>
             </div>
+            @endcan
+            @can('applications.view')
             <div class="card">
                 <div class="card-header"><h3 class="card-title">Latest applications</h3></div>
                 <div class="table-responsive">
@@ -79,6 +86,7 @@
                     </table>
                 </div>
             </div>
+            @endcan
         </div>
     </div>
 @endsection

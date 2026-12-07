@@ -15,11 +15,12 @@
 @php
     $nav = [
         ['route' => 'admin.dashboard', 'match' => 'admin.dashboard', 'icon' => 'ti-layout-dashboard', 'label' => 'Dashboard'],
-        ['route' => 'admin.vacancies.index', 'match' => 'admin.vacancies.*', 'icon' => 'ti-briefcase', 'label' => 'Vacancies'],
-        ['route' => 'admin.applications.index', 'match' => 'admin.applications.*', 'icon' => 'ti-users', 'label' => 'Applications'],
-        ['route' => 'admin.exams.index', 'match' => ['admin.exams.*', 'admin.questions.*'], 'icon' => 'ti-device-desktop-analytics', 'label' => 'CBT Tests'],
-        ['route' => 'admin.departments.index', 'match' => 'admin.departments.*', 'icon' => 'ti-building', 'label' => 'Departments'],
+        ['can' => 'vacancies.view', 'route' => 'admin.vacancies.index', 'match' => 'admin.vacancies.*', 'icon' => 'ti-briefcase', 'label' => 'Vacancies'],
+        ['can' => 'applications.view', 'route' => 'admin.applications.index', 'match' => 'admin.applications.*', 'icon' => 'ti-users', 'label' => 'Applications'],
+        ['can' => 'exams.view', 'route' => 'admin.exams.index', 'match' => ['admin.exams.*', 'admin.questions.*'], 'icon' => 'ti-device-desktop-analytics', 'label' => 'CBT Tests'],
+        ['can' => 'departments.view', 'route' => 'admin.departments.index', 'match' => 'admin.departments.*', 'icon' => 'ti-building', 'label' => 'Departments'],
     ];
+    $nav = array_values(array_filter($nav, fn ($item) => ! isset($item['can']) || auth()->user()->can($item['can'])));
     if (auth()->user()->can('manage-users')) {
         $nav[] = ['route' => 'admin.users.index', 'match' => 'admin.users.*', 'icon' => 'ti-user-shield', 'label' => 'Staff Accounts'];
     }

@@ -3,8 +3,11 @@
 @section('pretitle', $vacancy?->reference ?? 'All vacancies')
 
 @section('actions')
+    @can('applications.create')
+        <a href="{{ route('admin.invitations.index') }}" class="btn btn-outline-secondary"><i class="ti ti-user-plus me-1"></i> Invite from CSV</a>
+    @endcan
     <a href="{{ route('admin.applications.export', request()->query()) }}" class="btn btn-outline-secondary"><i class="ti ti-download me-1"></i> Export CSV</a>
-    @can('delete-applications')
+    @can('applications.delete')
         <form method="POST" action="{{ route('admin.applications.destroy-many') }}" class="d-inline"
               data-submit-checked="input[name='application_ids[]']"
               data-none-selected="Tick the applicants you want to delete first."
@@ -15,7 +18,9 @@
             <button type="submit" class="btn btn-outline-danger"><i class="ti ti-trash me-1"></i> Delete selected</button>
         </form>
     @endcan
-    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#notify-modal"><i class="ti ti-mail me-1"></i> Notify selected</button>
+    @can('applications.edit')
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#notify-modal"><i class="ti ti-mail me-1"></i> Notify selected</button>
+    @endcan
 @endsection
 
 @section('content')
@@ -62,11 +67,12 @@
                             <td><input type="checkbox" class="form-check-input" name="application_ids[]" value="{{ $application->id }}" form="notify-form" aria-label="Select"></td>
                             <td>
                                 <a href="{{ route('admin.applications.show', $application) }}" class="fw-semibold">{{ $application->surname }} {{ $application->first_name }} {{ $application->other_names }}</a>
+                                @if ($application->wasInvitedDirectly())<span class="badge bg-indigo-lt ms-1" title="Added by invitation, did not fill the application form">Invited</span>@endif
                                 <div class="small text-secondary">{{ $application->application_number }} &middot; {{ $application->email }}</div>
                             </td>
                             @unless ($vacancy)<td class="small">{{ $application->vacancy->title }}@if ($application->department_applied)<div class="text-secondary">{{ $application->department_applied }}</div>@endif</td>@endunless
                             <td class="small">{{ $application->highest_qualification }}<div class="text-secondary">{{ $application->discipline }}</div>@if ($vacancy && $application->department_applied)<div class="text-secondary">Dept: {{ $application->department_applied }}</div>@endif</td>
-                            <td class="text-center">{{ $application->years_of_experience }}</td>
+                            <td class="text-center">{{ $application->wasInvitedDirectly() ? '—' : $application->years_of_experience }}</td>
                             <td><span class="badge {{ $application->status->badge() }}">{{ $application->status->label() }}</span></td>
                             <td class="text-end">{{ $application->cbt_score !== null ? $application->cbt_score.'%' : '—' }}</td>
                             <td class="text-nowrap small">{{ $application->created_at->format('j M Y') }}</td>
@@ -83,5 +89,7 @@
         </div>
     </div>
 
-    @include('admin.applications._notify-modal', ['exams' => $exams])
+    @can('applications.edit')
+        @include('admin.applications._notify-modal', ['exams' => $exams])
+    @endcan
 @endsection

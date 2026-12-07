@@ -27,6 +27,7 @@ class UserFactory extends Factory
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
             'role' => UserRole::Admin,
+            'permissions' => User::allPermissions(),
             'is_active' => true,
         ];
     }
@@ -36,6 +37,14 @@ class UserFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
         ]);
+    }
+
+    /**
+     * @param  list<string>  $permissions
+     */
+    public function withPermissions(array $permissions): static
+    {
+        return $this->state(fn () => ['permissions' => $permissions]);
     }
 
     public function superAdmin(): static

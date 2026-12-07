@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable([
     'vacancy_id', 'title', 'instructions', 'duration_minutes', 'questions_per_candidate', 'pass_mark',
     'shuffle_questions', 'shuffle_options', 'require_camera', 'monitor_noise', 'block_second_screen',
-    'available_from', 'available_until', 'is_active',
+    'available_from', 'available_until', 'is_active', 'show_results',
 ])]
 class Exam extends Model
 {
@@ -31,6 +31,7 @@ class Exam extends Model
             'monitor_noise' => 'boolean',
             'block_second_screen' => 'boolean',
             'is_active' => 'boolean',
+            'show_results' => 'boolean',
             'available_from' => 'datetime',
             'available_until' => 'datetime',
         ];

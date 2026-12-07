@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'date_of_birth', 'marital_status', 'nationality', 'state_of_origin', 'lga', 'address',
     'highest_qualification', 'discipline', 'institution', 'graduation_year', 'years_of_experience',
     'current_employer', 'current_position', 'professional_body', 'cover_letter',
-    'cv_path', 'credentials_path', 'photo_path',
+    'cv_path', 'credentials_path', 'photo_path', 'source',
 ])]
 class Application extends Model
 {
@@ -42,6 +42,15 @@ class Application extends Model
             'status_changed_at' => 'datetime',
             'cbt_score' => 'decimal:2',
         ];
+    }
+
+    public const SOURCE_APPLIED = 'applied';
+
+    public const SOURCE_INVITED = 'invited';
+
+    public function wasInvitedDirectly(): bool
+    {
+        return $this->source === self::SOURCE_INVITED;
     }
 
     public function fullName(): string

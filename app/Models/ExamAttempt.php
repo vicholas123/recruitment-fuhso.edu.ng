@@ -58,6 +58,16 @@ class ExamAttempt extends Model
         return (int) max(0, now()->diffInSeconds($this->ends_at, false));
     }
 
+    public function resultIsVisible(): bool
+    {
+        return $this->status === AttemptStatus::Submitted && $this->exam->show_results;
+    }
+
+    public function percentageLabel(): string
+    {
+        return rtrim(rtrim(number_format((float) $this->percentage, 2), '0'), '.').'%';
+    }
+
     public function passed(): bool
     {
         return $this->percentage !== null && (float) $this->percentage >= $this->exam->pass_mark;

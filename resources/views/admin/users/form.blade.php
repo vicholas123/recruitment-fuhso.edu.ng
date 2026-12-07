@@ -24,6 +24,36 @@
                         <input type="hidden" name="role" value="{{ $user->role->value }}">
                     @endif
                 </div>
+                <div class="card-body border-top">
+                    <h3 class="card-title mb-1">Permissions</h3>
+                    <p class="text-secondary small mb-3">These apply to Recruitment Officers. Super Administrators always have full access, including staff accounts. Giving Create, Edit or Delete also gives View for that area.</p>
+                    @php($granted = old('permissions', $user->permissions ?? []))
+                    <div class="table-responsive">
+                        <table class="table table-sm table-vcenter mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Area</th>
+                                    @foreach (\App\Models\User::ACTIONS as $actionLabel)
+                                        <th class="text-center">{{ $actionLabel }}</th>
+                                    @endforeach
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (\App\Models\User::AREAS as $area => $areaLabel)
+                                    <tr>
+                                        <td>{{ $areaLabel }}</td>
+                                        @foreach (\App\Models\User::ACTIONS as $action => $actionLabel)
+                                            <td class="text-center">
+                                                <input type="checkbox" name="permissions[]" value="{{ $area }}.{{ $action }}" class="form-check-input" aria-label="{{ $actionLabel }} {{ $areaLabel }}" @checked(in_array("{$area}.{$action}", $granted, true))>
+                                            </td>
+                                        @endforeach
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                    @error('permissions.*')<div class="text-danger small mt-2">{{ $message }}</div>@enderror
+                </div>
                 <div class="card-footer d-flex justify-content-between">
                     <a href="{{ route('admin.users.index') }}" class="btn btn-link">Cancel</a>
                     <button class="btn btn-primary">Save</button>

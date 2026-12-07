@@ -1,7 +1,9 @@
 @extends('layouts.admin', ['title' => 'Vacancies'])
 
 @section('actions')
+    @can('vacancies.create')
     <a href="{{ route('admin.vacancies.create') }}" class="btn btn-primary"><i class="ti ti-plus me-1"></i> New vacancy</a>
+    @endcan
 @endsection
 
 @section('content')

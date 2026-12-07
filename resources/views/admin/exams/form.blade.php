@@ -50,7 +50,11 @@
                             <input type="checkbox" name="block_second_screen" value="1" class="form-check-input" @checked(old('block_second_screen', $exam->block_second_screen))>
                             <span class="form-check-label">Block second screen <span class="text-secondary small d-block">The test will not run while an extended display is connected.</span></span>
                         </label>
-                        <label class="form-check form-switch mb-0 border-top pt-3">
+                        <label class="form-check form-switch border-top pt-3">
+                            <input type="checkbox" name="show_results" value="1" class="form-check-input" @checked(old('show_results', $exam->show_results))>
+                            <span class="form-check-label">Show results to candidates <span class="text-secondary small d-block">Candidates see their score and percentage as soon as they submit, and on their status page. Switch off to hide results again.</span></span>
+                        </label>
+                        <label class="form-check form-switch mb-0">
                             <input type="checkbox" name="is_active" value="1" class="form-check-input" @checked(old('is_active', $exam->is_active))>
                             <span class="form-check-label">Active (candidates can sit it in the window)</span>
                         </label>

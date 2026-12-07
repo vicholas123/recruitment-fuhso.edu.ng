@@ -19,6 +19,9 @@ class AppServiceProvider extends ServiceProvider
         Paginator::useBootstrapFive();
 
         Gate::define('manage-users', fn (User $user) => $user->isSuperAdmin());
-        Gate::define('delete-applications', fn (User $user) => $user->isSuperAdmin());
+
+        foreach (User::allPermissions() as $permission) {
+            Gate::define($permission, fn (User $user) => $user->hasPermission($permission));
+        }
     }
 }

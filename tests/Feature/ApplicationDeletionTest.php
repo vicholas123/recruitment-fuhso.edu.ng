@@ -96,8 +96,8 @@ it('asks for a selection before deleting', function () {
     expect(Application::count())->toBe(1);
 });
 
-it('does not let recruitment officers delete applicants', function () {
-    $officer = User::factory()->create();
+it('does not let staff without the delete permission delete applicants', function () {
+    $officer = User::factory()->withPermissions(['applications.view', 'applications.edit'])->create();
     $application = Application::factory()->create();
 
     $this->actingAs($officer)->get(route('admin.applications.index'))->assertOk()->assertDontSee('Delete selected');

@@ -4,8 +4,19 @@
 
 @section('actions')
     <a href="{{ route('admin.exams.results', $exam) }}" class="btn btn-outline-secondary"><i class="ti ti-chart-bar me-1"></i> Results</a>
+    @can('exams.edit')
+    <form method="POST" action="{{ route('admin.exams.results.visibility', $exam) }}" class="d-inline"
+          data-confirm="{{ $exam->show_results ? 'Hide results from candidates? They will no longer see their score after submitting or on their status page.' : 'Show results to candidates? Everyone who has submitted will see their score and percentage on their status page, and new candidates will see it as soon as they submit.' }}"
+          data-confirm-title="{{ $exam->show_results ? 'Hide results?' : 'Show results?' }}"
+          data-confirm-button="{{ $exam->show_results ? 'Hide results' : 'Show results' }}">
+        @csrf
+        <button class="btn {{ $exam->show_results ? 'btn-success' : 'btn-outline-secondary' }}"><i class="ti {{ $exam->show_results ? 'ti-eye' : 'ti-eye-off' }} me-1"></i> Results to candidates: {{ $exam->show_results ? 'On' : 'Off' }}</button>
+    </form>
     <a href="{{ route('admin.exams.edit', $exam) }}" class="btn btn-outline-secondary"><i class="ti ti-settings me-1"></i> Settings</a>
-    <a href="{{ route('admin.applications.index', ['vacancy' => $exam->vacancy_id, 'status' => 'shortlisted']) }}" class="btn btn-primary"><i class="ti ti-mail me-1"></i> Invite candidates</a>
+    @endcan
+    @can('applications.edit')
+        <a href="{{ route('admin.applications.index', ['vacancy' => $exam->vacancy_id, 'status' => 'shortlisted']) }}" class="btn btn-primary"><i class="ti ti-mail me-1"></i> Invite candidates</a>
+    @endcan
 @endsection
 
 @section('content')
@@ -55,12 +66,14 @@
                                 <div class="fw-semibold">{{ $index + 1 }}. {!! nl2br(e($question->body)) !!}</div>
                                 <div class="text-nowrap">
                                     <span class="badge bg-secondary-lt">{{ $question->mark }} {{ Str::plural('mark', $question->mark) }}</span>
+                                    @can('exams.edit')
                                     <a href="{{ route('admin.questions.edit', $question) }}" class="btn btn-sm btn-ghost-secondary" title="Edit"><i class="ti ti-pencil"></i></a>
                                     <form method="POST" action="{{ route('admin.questions.destroy', $question) }}" class="d-inline" data-confirm="Delete this question?">
                                         @csrf
                                         @method('DELETE')
                                         <button class="btn btn-sm btn-ghost-danger" title="Delete"><i class="ti ti-trash"></i></button>
                                     </form>
+                                    @endcan
                                 </div>
                             </div>
                             <ol type="A" class="mb-0 mt-1 small">
@@ -76,6 +89,7 @@
             </div>
         </div>
         <div class="col-lg-5">
+            @can('exams.edit')
             <form method="POST" action="{{ route('admin.exams.questions.store', $exam) }}" class="card">
                 @csrf
                 <div class="card-header"><h3 class="card-title">Add question</h3></div>
@@ -92,8 +106,9 @@
                 </div>
                 <div class="card-footer text-end"><button class="btn btn-outline-primary"><i class="ti ti-upload me-1"></i> Import</button></div>
             </form>
+            @endcan
 
-            @if ($exam->attempts_count === 0)
+            @if ($exam->attempts_count === 0 && auth()->user()->can('exams.delete'))
                 <form method="POST" action="{{ route('admin.exams.destroy', $exam) }}" data-confirm="Delete this test and all its questions?" class="text-end">
                     @csrf
                     @method('DELETE')

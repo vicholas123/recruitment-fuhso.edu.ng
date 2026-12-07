@@ -4,6 +4,15 @@
 
 @section('actions')
     <a href="{{ route('admin.exams.show', $exam) }}" class="btn btn-outline-secondary"><i class="ti ti-arrow-left me-1"></i> Test</a>
+    @can('exams.edit')
+    <form method="POST" action="{{ route('admin.exams.results.visibility', $exam) }}" class="d-inline"
+          data-confirm="{{ $exam->show_results ? 'Hide results from candidates? They will no longer see their score after submitting or on their status page.' : 'Show results to candidates? Everyone who has submitted will see their score and percentage on their status page, and new candidates will see it as soon as they submit.' }}"
+          data-confirm-title="{{ $exam->show_results ? 'Hide results?' : 'Show results?' }}"
+          data-confirm-button="{{ $exam->show_results ? 'Hide results' : 'Show results' }}">
+        @csrf
+        <button class="btn {{ $exam->show_results ? 'btn-success' : 'btn-outline-secondary' }}"><i class="ti {{ $exam->show_results ? 'ti-eye' : 'ti-eye-off' }} me-1"></i> Results to candidates: {{ $exam->show_results ? 'On' : 'Off' }}</button>
+    </form>
+    @endcan
     <a href="{{ route('admin.exams.results.export', $exam) }}" class="btn btn-primary"><i class="ti ti-download me-1"></i> Export CSV</a>
 @endsection
 
@@ -19,7 +28,7 @@
                             <td><a href="{{ route('admin.applications.show', $attempt->application_id) }}">{{ $attempt->application->surname }} {{ $attempt->application->first_name }}</a><div class="small text-secondary">{{ $attempt->application->application_number }}</div></td>
                             <td>
                                 <span class="badge {{ $attempt->status->badge() }}">{{ $attempt->status->label() }}</span>
-                                @if ($attempt->status === \App\Enums\AttemptStatus::InProgress)
+                                @if ($attempt->status === \App\Enums\AttemptStatus::InProgress && auth()->user()->can('exams.edit'))
                                     <form method="POST" action="{{ route('admin.attempts.reset-device', $attempt) }}" class="d-inline" data-confirm="Allow this candidate to continue the test on a different device? Use this only if their device failed.">
                                         @csrf
                                         <button class="btn btn-sm btn-link p-0 ms-1">Unlock device</button>

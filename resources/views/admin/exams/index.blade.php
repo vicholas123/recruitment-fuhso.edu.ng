@@ -1,7 +1,9 @@
 @extends('layouts.admin', ['title' => 'CBT Tests'])
 
 @section('actions')
-    <a href="{{ route('admin.exams.create') }}" class="btn btn-primary"><i class="ti ti-plus me-1"></i> New test</a>
+    @can('exams.create')
+        <a href="{{ route('admin.exams.create') }}" class="btn btn-primary"><i class="ti ti-plus me-1"></i> New test</a>
+    @endcan
 @endsection
 
 @section('content')

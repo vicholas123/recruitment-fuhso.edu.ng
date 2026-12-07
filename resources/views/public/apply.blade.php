@@ -19,6 +19,9 @@
 
     <form method="POST" action="{{ route('applications.store', $vacancy) }}" enctype="multipart/form-data" class="maxw-none">
         @csrf
+        @if ($invitationToken)
+            <input type="hidden" name="invitation" value="{{ $invitationToken }}">
+        @endif
 
         @if ($vacancy->department_choices)
             <fieldset class="usa-fieldset form-section">
@@ -30,12 +33,12 @@
         <fieldset class="usa-fieldset form-section">
             <legend class="usa-legend">Section A: Personal information</legend>
             <div class="grid-row grid-gap-2">
-                <x-usa.select class="tablet:grid-col-2" name="title" label="Title" :options="$titles" required />
-                <x-usa.input class="tablet:grid-col-4" name="surname" label="Surname" required />
-                <x-usa.input class="tablet:grid-col-3" name="first_name" label="First name" required />
-                <x-usa.input class="tablet:grid-col-3" name="other_names" label="Other names" />
-                <x-usa.input class="tablet:grid-col-6" name="email" type="email" label="Email address" required hint="All notices, including any CBT invitation, are sent to this address." />
-                <x-usa.input class="tablet:grid-col-6" name="phone" type="tel" label="Phone number" required hint="For example, 08031234567" />
+                <x-usa.select class="tablet:grid-col-2" name="title" label="Title" :options="$titles" :value="$invitation?->title" required />
+                <x-usa.input class="tablet:grid-col-4" name="surname" label="Surname" :value="$invitation?->surname" required />
+                <x-usa.input class="tablet:grid-col-3" name="first_name" label="First name" :value="$invitation?->first_name" required />
+                <x-usa.input class="tablet:grid-col-3" name="other_names" label="Other names" :value="$invitation?->other_names" />
+                <x-usa.input class="tablet:grid-col-6" name="email" type="email" label="Email address" :value="$invitation?->email" required hint="All notices, including any CBT invitation, are sent to this address." />
+                <x-usa.input class="tablet:grid-col-6" name="phone" type="tel" label="Phone number" :value="$invitation?->phone" required hint="For example, 08031234567" />
                 <x-usa.select class="tablet:grid-col-3" name="gender" label="Gender" :options="['male' => 'Male', 'female' => 'Female']" required />
                 <x-usa.input class="tablet:grid-col-3" name="date_of_birth" type="date" label="Date of birth" required />
                 <x-usa.select class="tablet:grid-col-3" name="marital_status" label="Marital status" :options="['single' => 'Single', 'married' => 'Married', 'divorced' => 'Divorced', 'widowed' => 'Widowed']" />

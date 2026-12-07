@@ -35,7 +35,7 @@
                             <p class="margin-0 text-base">{{ $application->application_number }}</p>
                             <h2 class="margin-y-05">{{ $application->fullName() }}</h2>
                             <p class="margin-0">{{ $application->vacancy->title }} &middot; Ref. {{ $application->vacancy->reference }}</p>
-                            <p class="margin-0 text-base">Applied on {{ $application->created_at->format('j F Y') }}</p>
+                            <p class="margin-0 text-base">{{ $application->wasInvitedDirectly() ? 'Invited on' : 'Applied on' }} {{ $application->created_at->format('j F Y') }}</p>
                         </div>
                         <div class="tablet:grid-col-4 tablet:text-right margin-top-2 tablet:margin-top-0">
                             <p class="margin-0 text-base">Current stage</p>
@@ -54,6 +54,17 @@
                             <div><dt>Duration</dt><dd>{{ $attempt->exam->duration_minutes }} minutes</dd></div>
                         </dl>
                         <p class="margin-bottom-0">Use the personal link in your invitation email, on Google Chrome or Microsoft Edge on a laptop or desktop computer.@if ($attempt->exam->isProctored()) The test is monitored: have a working camera and microphone and sit alone in a quiet room.@endif The test ends at the closing time, so start early enough to use your full time.</p>
+                    </section>
+                @endforeach
+
+                @foreach ($application->attempts->filter->resultIsVisible() as $attempt)
+                    <section class="side-panel">
+                        <h2>Your CBT result</h2>
+                        <dl class="detail-list">
+                            <div><dt>Test</dt><dd>{{ $attempt->exam->title }}</dd></div>
+                            <div><dt>Submitted</dt><dd>{{ $attempt->submitted_at->format('l, j F Y, g:i a') }}</dd></div>
+                            <div><dt>Score</dt><dd><strong>{{ $attempt->score }} out of {{ $attempt->total_marks }}</strong> ({{ $attempt->percentageLabel() }})</dd></div>
+                        </dl>
                     </section>
                 @endforeach
 

@@ -4,17 +4,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\ApplicationStatus;
 use App\Http\Controllers\Controller;
-use App\Mail\ApplicantNotice;
 use App\Models\Application;
 use App\Models\Exam;
 use App\Models\Vacancy;
+use App\Services\ApplicantNotifier;
 use App\Services\ApplicationDeleter;
-use App\Services\CbtService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -58,7 +55,7 @@ class ApplicationController extends Controller
         return back()->with('success', 'Application updated. The applicant has not been emailed; use "Send notification" to inform them.');
     }
 
-    public function notify(Request $request, CbtService $cbt): RedirectResponse
+    public function notify(Request $request, ApplicantNotifier $notifier): RedirectResponse
     {
         $data = $request->validate([
             'application_ids' => ['required', 'array', 'min:1'],
@@ -82,25 +79,7 @@ class ApplicationController extends Controller
             }
 
             try {
-                DB::transaction(function () use ($application, $data, $exam, $cbt, $request) {
-                    $cbtLink = null;
-
-                    if ($exam) {
-                        $cbtLink = route('cbt.welcome', $cbt->invite($exam, $application));
-                    } elseif (! empty($data['status'])) {
-                        $application->moveTo(ApplicationStatus::from($data['status']));
-                    }
-
-                    $application->messages()->create([
-                        'sent_by' => $request->user()->id,
-                        'subject' => $data['subject'],
-                        'body' => $data['body'],
-                        'status_set' => $application->status,
-                        'emailed_at' => now(),
-                    ]);
-
-                    Mail::to($application->email)->queue(new ApplicantNotice($application, $data['subject'], $data['body'], $cbtLink, $exam));
-                });
+                $notifier->send($application, $request->user(), $data['subject'], $data['body'], $exam, empty($data['status']) ? null : ApplicationStatus::from($data['status']));
                 $sent++;
             } catch (\LogicException $exception) {
                 $skipped[] = $application->application_number.' ('.$exception->getMessage().')';
@@ -144,7 +123,7 @@ class ApplicationController extends Controller
             'photo' => $application->photo_path,
         };
 
-        abort_unless(Storage::exists($path), 404, 'The file could not be found.');
+        abort_unless($path && Storage::exists($path), 404, 'The file could not be found.');
 
         $name = str($application->application_number.'-'.$document)->slug().'.'.pathinfo($path, PATHINFO_EXTENSION);
 
@@ -163,7 +142,7 @@ class ApplicationController extends Controller
                 fputcsv($out, [
                     $application->application_number, $application->vacancy->title, $application->vacancy->reference, $application->department_applied,
                     $application->title, $application->surname, $application->first_name, $application->other_names,
-                    $application->email, $application->phone, ucfirst($application->gender), $application->date_of_birth->format('Y-m-d'),
+                    $application->email, $application->phone, ucfirst((string) $application->gender), $application->date_of_birth?->format('Y-m-d'),
                     $application->state_of_origin, $application->lga, $application->highest_qualification, $application->discipline,
                     $application->institution, $application->graduation_year, $application->years_of_experience,
                     $application->current_employer, $application->status->label(), $application->cbt_score,

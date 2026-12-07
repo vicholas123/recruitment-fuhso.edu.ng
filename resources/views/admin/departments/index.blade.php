@@ -1,7 +1,9 @@
 @extends('layouts.admin', ['title' => 'Departments & Units'])
 
 @section('actions')
+    @can('departments.create')
     <a href="{{ route('admin.departments.create') }}" class="btn btn-primary"><i class="ti ti-plus me-1"></i> Add department</a>
+    @endcan
 @endsection
 
 @section('content')
@@ -16,8 +18,10 @@
                             <td>{{ $department->type->label() }}</td>
                             <td class="text-end">{{ $department->vacancies_count }}</td>
                             <td class="text-nowrap">
+                                @can('departments.edit')
                                 <a href="{{ route('admin.departments.edit', $department) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
-                                @if ($department->vacancies_count === 0)
+                                @endcan
+                                @if ($department->vacancies_count === 0 && auth()->user()->can('departments.delete'))
                                     <form method="POST" action="{{ route('admin.departments.destroy', $department) }}" class="d-inline" data-confirm="Delete {{ $department->name }}?">
                                         @csrf
                                         @method('DELETE')

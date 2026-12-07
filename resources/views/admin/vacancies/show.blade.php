@@ -3,6 +3,7 @@
 @section('pretitle', $vacancy->reference.' · '.$vacancy->department->name)
 
 @section('actions')
+    @can('vacancies.edit')
     <a href="{{ route('admin.vacancies.edit', $vacancy) }}" class="btn btn-outline-secondary"><i class="ti ti-pencil me-1"></i> Edit</a>
     @if ($vacancy->status !== \App\Enums\VacancyStatus::Published)
         <form method="POST" action="{{ route('admin.vacancies.publish', $vacancy) }}" data-confirm="Publish this vacancy on the public portal?" data-confirm-button="Yes, publish">
@@ -15,6 +16,7 @@
             <button class="btn btn-outline-danger"><i class="ti ti-lock me-1"></i> Close</button>
         </form>
     @endif
+    @endcan
 @endsection
 
 @section('content')
@@ -82,7 +84,9 @@
             <div class="card">
                 <div class="card-header">
                     <h3 class="card-title">CBT tests</h3>
+                    @can('exams.create')
                     <div class="card-actions"><a href="{{ route('admin.exams.create', ['vacancy' => $vacancy->id]) }}" class="btn btn-sm btn-outline-primary"><i class="ti ti-plus"></i> New test</a></div>
+                    @endcan
                 </div>
                 <div class="list-group list-group-flush">
                     @forelse ($vacancy->exams as $exam)
@@ -96,7 +100,7 @@
                 </div>
             </div>
 
-            @if ($statusCounts->sum() === 0)
+            @if ($statusCounts->sum() === 0 && auth()->user()->can('vacancies.delete'))
                 <form method="POST" action="{{ route('admin.vacancies.destroy', $vacancy) }}" data-confirm="Delete this vacancy permanently?" class="text-end">
                     @csrf
                     @method('DELETE')

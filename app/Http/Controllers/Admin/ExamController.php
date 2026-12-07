@@ -110,6 +110,15 @@ class ExamController extends Controller
         ]);
     }
 
+    public function toggleResults(Exam $exam): RedirectResponse
+    {
+        $exam->update(['show_results' => ! $exam->show_results]);
+
+        return back()->with('success', $exam->show_results
+            ? 'Results are now shown to candidates as soon as they submit and on their status page.'
+            : 'Results are now hidden from candidates.');
+    }
+
     public function proctoring(ExamAttempt $attempt): View
     {
         return view('admin.exams.proctoring', [
@@ -212,6 +221,7 @@ class ExamController extends Controller
             'monitor_noise' => $request->boolean('monitor_noise'),
             'block_second_screen' => $request->boolean('block_second_screen'),
             'is_active' => $request->boolean('is_active'),
+            'show_results' => $request->boolean('show_results'),
         ];
     }
 }
