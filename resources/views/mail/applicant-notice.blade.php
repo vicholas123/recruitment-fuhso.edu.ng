@@ -34,6 +34,8 @@ This link is personal to you. Do not share it. The link opens a welcome page; th
 
 ## Before the test
 
+- **Check your computer now, not on the test day:** open [Check my computer]({{ $cbtLink }}/check) on the computer you will use. It tests your browser, internet connection{{ $exam->require_camera ? ', camera' : '' }}{{ $exam->monitor_noise ? ', microphone' : '' }} and full screen. It does not start the test or use any of your test time.
+
 - Use **Google Chrome or Microsoft Edge** on a **laptop or desktop computer**. Phones and tablets are not suitable.
 - Make sure you have a **stable internet connection** and that your computer is **charged or plugged in**.
 - Keep your **application number** ({{ $application->application_number }}) ready; you will type it to start.

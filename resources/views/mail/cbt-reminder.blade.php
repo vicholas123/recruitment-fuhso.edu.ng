@@ -27,7 +27,7 @@ You have not yet started your Computer-Based Test. It closes at **{{ $exam->avai
 Open my Computer-Based Test
 </x-mail::button>
 
-This is the same personal link as in your invitation. Do not share it.
+This is the same personal link as in your invitation. Do not share it.@if ($kind === \App\Mail\CbtReminder::OPENING) If you have not done so yet, use [Check my computer]({{ $cbtLink }}/check) today to test your browser, connection{{ $exam->require_camera ? ', camera' : '' }}{{ $exam->monitor_noise ? ', microphone' : '' }} and full screen. It does not start the test.@endif
 @else
 Use the **Open my Computer-Based Test** button in your invitation email to take the test.
 @endif

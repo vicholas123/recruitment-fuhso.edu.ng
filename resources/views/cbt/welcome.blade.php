@@ -31,6 +31,8 @@
                         </div>
                     </div>
 
+                    <p class="margin-top-2"><a href="{{ route('cbt.check', $token) }}" class="usa-button usa-button--outline">Check my computer</a> <span class="text-base">Test your browser, connection{{ $exam->require_camera ? ', camera' : '' }}{{ $exam->monitor_noise ? ', microphone' : '' }} and full screen before the test. It does not start the test.</span></p>
+
                     @if (! $exam->isAvailableNow())
                         <div class="usa-alert usa-alert--warning margin-top-3">
                             <div class="usa-alert__body">

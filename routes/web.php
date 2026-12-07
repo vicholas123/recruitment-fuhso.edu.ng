@@ -24,6 +24,8 @@ Route::post('/status/clear', [StatusController::class, 'clear'])->name('status.c
 
 Route::prefix('cbt/{token}')->name('cbt.')->middleware('throttle:120,1')->group(function () {
     Route::get('/', [CbtController::class, 'welcome'])->name('welcome');
+    Route::get('/check', [CbtController::class, 'check'])->name('check');
+    Route::get('/check/ping', [CbtController::class, 'ping'])->name('check.ping');
     Route::post('/start', [CbtController::class, 'start'])->name('start');
     Route::get('/test', [CbtController::class, 'test'])->name('test');
     Route::post('/answer', [CbtController::class, 'answer'])->name('answer');

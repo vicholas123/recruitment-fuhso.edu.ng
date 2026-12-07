@@ -12,6 +12,7 @@ export default defineConfig({
                 'resources/js/public.js',
                 'resources/js/cbt.js',
                 'resources/js/proctoring-check.js',
+                'resources/js/system-check.js',
             ],
             refresh: true,
         }),

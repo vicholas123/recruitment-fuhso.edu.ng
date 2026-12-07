@@ -41,6 +41,33 @@ class CbtController extends Controller
         ]);
     }
 
+    public function check(string $token): View|RedirectResponse
+    {
+        $attempt = $this->attempt($token);
+
+        if ($attempt->status === AttemptStatus::InProgress) {
+            return redirect()->route('cbt.test', $token);
+        }
+
+        if ($attempt->status === AttemptStatus::Submitted) {
+            return redirect()->route('cbt.finished', $token);
+        }
+
+        return view('cbt.check', [
+            'attempt' => $attempt,
+            'exam' => $attempt->exam,
+            'application' => $attempt->application,
+            'token' => $token,
+        ]);
+    }
+
+    public function ping(string $token): JsonResponse
+    {
+        $this->attempt($token);
+
+        return response()->json(['ok' => true])->header('Cache-Control', 'no-store');
+    }
+
     public function start(Request $request, string $token): RedirectResponse
     {
         $attempt = $this->attempt($token);
