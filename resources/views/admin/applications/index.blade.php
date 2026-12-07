@@ -4,6 +4,17 @@
 
 @section('actions')
     <a href="{{ route('admin.applications.export', request()->query()) }}" class="btn btn-outline-secondary"><i class="ti ti-download me-1"></i> Export CSV</a>
+    @can('delete-applications')
+        <form method="POST" action="{{ route('admin.applications.destroy-many') }}" class="d-inline"
+              data-submit-checked="input[name='application_ids[]']"
+              data-none-selected="Tick the applicants you want to delete first."
+              data-confirm-template="Delete :count selected application(s)? Their CV, credentials, photo, messages and any test records will be permanently removed. This cannot be undone."
+              data-confirm-title="Delete applicants?">
+            @csrf
+            @method('DELETE')
+            <button type="submit" class="btn btn-outline-danger"><i class="ti ti-trash me-1"></i> Delete selected</button>
+        </form>
+    @endcan
     <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#notify-modal"><i class="ti ti-mail me-1"></i> Notify selected</button>
 @endsection
 

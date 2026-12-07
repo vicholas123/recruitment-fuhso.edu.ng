@@ -1,7 +1,38 @@
 import { bootstrap } from '@tabler/core/dist/js/tabler.esm.js';
-import { confirmSubmissions } from './confirm';
+import { confirmSubmissions, Swal } from './confirm';
 
 window.bootstrap = bootstrap;
+
+document.addEventListener('submit', (event) => {
+    const form = event.target;
+
+    if (!form.dataset.submitChecked) {
+        return;
+    }
+
+    form.querySelectorAll('input[data-copied]').forEach((input) => input.remove());
+
+    const checked = [...document.querySelectorAll(form.dataset.submitChecked)].filter((box) => box.type === 'checkbox' && box.checked);
+
+    if (checked.length === 0) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        Swal.fire({ icon: 'info', title: 'Nothing selected', text: form.dataset.noneSelected || 'Tick at least one row first.', buttonsStyling: false, customClass: { popup: 'fuhso-swal', title: 'fuhso-swal__title', htmlContainer: 'fuhso-swal__text', confirmButton: 'fuhso-swal__confirm' } });
+
+        return;
+    }
+
+    checked.forEach((box) => {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = box.name;
+        input.value = box.value;
+        input.dataset.copied = 'true';
+        form.appendChild(input);
+    });
+
+    form.dataset.confirm = form.dataset.confirmTemplate.replace(':count', checked.length);
+}, true);
 
 confirmSubmissions();
 

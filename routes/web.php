@@ -56,6 +56,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('applications/notify', [Admin\ApplicationController::class, 'notify'])->name('applications.notify');
         Route::get('applications/{application}', [Admin\ApplicationController::class, 'show'])->name('applications.show');
         Route::put('applications/{application}', [Admin\ApplicationController::class, 'update'])->name('applications.update');
+        Route::middleware('can:delete-applications')->group(function () {
+            Route::delete('applications', [Admin\ApplicationController::class, 'destroyMany'])->name('applications.destroy-many');
+            Route::delete('applications/{application}', [Admin\ApplicationController::class, 'destroy'])->name('applications.destroy');
+        });
         Route::get('applications/{application}/documents/{document}', [Admin\ApplicationController::class, 'document'])
             ->whereIn('document', ['cv', 'credentials', 'photo'])
             ->name('applications.document');

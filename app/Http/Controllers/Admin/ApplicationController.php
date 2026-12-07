@@ -8,6 +8,7 @@ use App\Mail\ApplicantNotice;
 use App\Models\Application;
 use App\Models\Exam;
 use App\Models\Vacancy;
+use App\Services\ApplicationDeleter;
 use App\Services\CbtService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -111,6 +112,28 @@ class ApplicationController extends Controller
         return back()
             ->with('success', $message)
             ->with('error', $skipped ? 'Not sent to: '.implode('; ', $skipped) : null);
+    }
+
+    public function destroy(Application $application, ApplicationDeleter $deleter): RedirectResponse
+    {
+        $vacancyId = $application->vacancy_id;
+        $deleter->delete($application);
+
+        return redirect()->route('admin.applications.index', ['vacancy' => $vacancyId])
+            ->with('success', "Application {$application->application_number} deleted.");
+    }
+
+    public function destroyMany(Request $request, ApplicationDeleter $deleter): RedirectResponse
+    {
+        $data = $request->validate([
+            'application_ids' => ['required', 'array', 'min:1'],
+            'application_ids.*' => ['integer', 'exists:applications,id'],
+        ], ['application_ids.required' => 'Select at least one applicant to delete.']);
+
+        $applications = Application::whereIn('id', $data['application_ids'])->get();
+        $applications->each(fn (Application $application) => $deleter->delete($application));
+
+        return back()->with('success', "{$applications->count()} application(s) deleted.");
     }
 
     public function document(Application $application, string $document): StreamedResponse

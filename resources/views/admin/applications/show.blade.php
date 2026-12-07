@@ -4,6 +4,15 @@
 
 @section('actions')
     <a href="{{ route('admin.applications.index', ['vacancy' => $application->vacancy_id]) }}" class="btn btn-outline-secondary"><i class="ti ti-arrow-left me-1"></i> Applicants</a>
+    @can('delete-applications')
+        <form method="POST" action="{{ route('admin.applications.destroy', $application) }}" class="d-inline"
+              data-confirm="Delete the application of {{ $application->fullName() }} ({{ $application->application_number }})? Their CV, credentials, photo, messages and any test records will be permanently removed. This cannot be undone."
+              data-confirm-title="Delete applicant?">
+            @csrf
+            @method('DELETE')
+            <button type="submit" class="btn btn-outline-danger"><i class="ti ti-trash me-1"></i> Delete</button>
+        </form>
+    @endcan
     <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#notify-modal"><i class="ti ti-mail me-1"></i> Send notification</button>
 @endsection
 
