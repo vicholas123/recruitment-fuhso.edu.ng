@@ -26,7 +26,7 @@
         @if ($vacancy->department_choices)
             <fieldset class="usa-fieldset form-section">
                 <legend class="usa-legend">Department applied to</legend>
-                <x-usa.select name="department_applied" label="Department you are applying to" :options="array_combine($vacancy->department_choices, $vacancy->department_choices)" required placeholder="- Select department -" />
+                <x-usa.select name="department_applied" label="Department you are applying to" :options="array_combine($vacancy->department_choices, $vacancy->department_choices)" :value="$invitation?->department" required placeholder="- Select department -" />
             </fieldset>
         @endif
 

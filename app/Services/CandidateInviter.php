@@ -10,20 +10,26 @@ use App\Models\Exam;
 use App\Models\ExamAttempt;
 use App\Models\User;
 use App\Models\Vacancy;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 class CandidateInviter
 {
-    public const COLUMNS = ['title', 'surname', 'first_name', 'other_names', 'email', 'phone'];
+    public const COLUMNS = ['title', 'surname', 'first_name', 'other_names', 'email', 'phone', 'vacancy_reference', 'department', 'test_id'];
 
     public const MAX_ROWS = 1000;
+
+    /**
+     * @var Collection<string, Vacancy>|null
+     */
+    private ?Collection $vacanciesByReference = null;
 
     public function __construct(private ApplicantNotifier $notifier) {}
 
     /**
-     * @return array{rows: list<array{line: int, title: string, surname: string, first_name: string, other_names: ?string, email: string, phone: ?string}>, errors: list<string>}
+     * @return array{rows: list<array<string, mixed>>, errors: list<string>}
      */
     public function parse(string $path): array
     {
@@ -66,7 +72,11 @@ class CandidateInviter
                 'other_names' => ($raw['other_names'] ?? '') ?: null,
                 'email' => strtolower($raw['email']),
                 'phone' => $this->normalisePhone($raw['phone'] ?? ''),
+                'vacancy_reference' => strtoupper($raw['vacancy_reference'] ?? ''),
+                'department' => ($raw['department'] ?? '') ?: null,
+                'test_id' => $raw['test_id'] ?? '',
             ];
+            $key = $row['email'].'|'.$row['vacancy_reference'].'|'.$row['test_id'];
 
             $problem = match (true) {
                 $row['surname'] === '' || $row['first_name'] === '' => 'surname and first name are required',
@@ -74,7 +84,8 @@ class CandidateInviter
                 ! filter_var($row['email'], FILTER_VALIDATE_EMAIL) || strlen($row['email']) > 150 => "\"{$raw['email']}\" is not a valid email address",
                 $row['title'] === null => "title \"{$raw['title']}\" is not one of ".implode(', ', StoreApplicationRequest::TITLES),
                 $row['phone'] === false => "phone \"{$raw['phone']}\" is not a valid phone number",
-                isset($seen[$row['email']]) => "{$row['email']} is repeated (first on line {$seen[$row['email']]})",
+                $row['test_id'] !== '' && ! ctype_digit($row['test_id']) => "test_id \"{$row['test_id']}\" must be the number shown on the invite page",
+                isset($seen[$key]) => "{$row['email']} is repeated for the same position (first on line {$seen[$key]})",
                 default => null,
             };
 
@@ -84,7 +95,7 @@ class CandidateInviter
                 continue;
             }
 
-            $seen[$row['email']] = $line;
+            $seen[$key] = $line;
             $rows[] = $row;
         }
 
@@ -94,25 +105,34 @@ class CandidateInviter
     }
 
     /**
-     * @param  list<array{line: int, title: string, surname: string, first_name: string, other_names: ?string, email: string, phone: ?string}>  $rows
+     * @param  list<array<string, mixed>>  $rows
      * @return array{sent: int, skipped: list<string>}
      */
-    public function inviteToApply(Vacancy $vacancy, array $rows, User $sender, string $subject, string $body): array
+    public function inviteToApply(?Vacancy $defaultVacancy, array $rows, User $sender, string $subject, string $body): array
     {
         $sent = 0;
         $skipped = [];
 
         foreach ($rows as $row) {
-            if ($vacancy->applications()->where('email', $row['email'])->exists()) {
-                $skipped[] = "Line {$row['line']}: {$row['email']} has already applied for this position";
+            $vacancy = $row['vacancy_reference'] !== '' ? $this->vacancy($row['vacancy_reference']) : $defaultVacancy;
+            $department = $vacancy ? $this->department($vacancy, $row['department']) : null;
 
-                continue;
+            $problem = match (true) {
+                $row['vacancy_reference'] !== '' && ! $vacancy => "vacancy reference {$row['vacancy_reference']} does not exist",
+                ! $vacancy => 'no vacancy_reference, and no default vacancy was chosen',
+                ! $vacancy->isOpen() => "vacancy {$vacancy->reference} is not open for applications",
+                $department === false => "department \"{$row['department']}\" is not one of the departments for {$vacancy->reference} (use the department name exactly as listed on the invite page)",
+                $vacancy->applications()->where('email', $row['email'])->exists() => "{$row['email']} has already applied for {$vacancy->reference}",
+                default => null,
+            };
+
+            if (! $problem) {
+                $previous = CandidateInvitation::where('type', CandidateInvitation::APPLY)->where('vacancy_id', $vacancy->id)->where('email', $row['email'])->first();
+                $problem = $previous ? "{$row['email']} was already invited to apply for {$vacancy->reference} on {$previous->created_at->format('j M Y')}" : null;
             }
 
-            $previous = CandidateInvitation::where('type', CandidateInvitation::APPLY)->where('vacancy_id', $vacancy->id)->where('email', $row['email'])->first();
-
-            if ($previous) {
-                $skipped[] = "Line {$row['line']}: {$row['email']} was already invited to apply on {$previous->created_at->format('j M Y')}";
+            if ($problem) {
+                $skipped[] = "Line {$row['line']}: {$problem}";
 
                 continue;
             }
@@ -120,6 +140,7 @@ class CandidateInviter
             $token = Str::random(40);
             $invitation = CandidateInvitation::create([
                 ...$this->personFields($row),
+                'department' => $department,
                 'type' => CandidateInvitation::APPLY,
                 'vacancy_id' => $vacancy->id,
                 'invited_by' => $sender->id,
@@ -134,20 +155,34 @@ class CandidateInviter
     }
 
     /**
-     * @param  list<array{line: int, title: string, surname: string, first_name: string, other_names: ?string, email: string, phone: ?string}>  $rows
+     * @param  list<array<string, mixed>>  $rows
      * @return array{sent: int, skipped: list<string>}
      */
-    public function inviteToTest(Exam $exam, array $rows, User $sender, string $subject, string $body): array
+    public function inviteToTest(?Exam $defaultExam, array $rows, User $sender, string $subject, string $body): array
     {
         $sent = 0;
         $skipped = [];
 
         foreach ($rows as $row) {
+            [$exam, $problem] = $this->examFor($row, $defaultExam);
+            $department = $exam ? $this->department($exam->vacancy, $row['department']) : null;
+
+            if (! $problem && $department === false) {
+                $problem = "department \"{$row['department']}\" is not one of the departments for {$exam->vacancy->reference} (use the department name exactly as listed on the invite page)";
+            }
+
+            if ($problem) {
+                $skipped[] = "Line {$row['line']}: {$problem}";
+
+                continue;
+            }
+
             try {
-                DB::transaction(function () use ($exam, $row, $sender, $subject, $body) {
+                DB::transaction(function () use ($exam, $row, $department, $sender, $subject, $body) {
                     $application = Application::where('vacancy_id', $exam->vacancy_id)->where('email', $row['email'])->first()
                         ?? Application::create([
                             ...$this->personFields($row),
+                            'department_applied' => $department,
                             'vacancy_id' => $exam->vacancy_id,
                             'source' => Application::SOURCE_INVITED,
                         ])->refresh();
@@ -156,6 +191,7 @@ class CandidateInviter
 
                     CandidateInvitation::create([
                         ...$this->personFields($row),
+                        'department' => $department,
                         'type' => CandidateInvitation::CBT,
                         'vacancy_id' => $exam->vacancy_id,
                         'exam_id' => $exam->id,
@@ -173,7 +209,62 @@ class CandidateInviter
     }
 
     /**
-     * @param  array{title: string, surname: string, first_name: string, other_names: ?string, email: string, phone: ?string}  $row
+     * @param  array<string, mixed>  $row
+     * @return array{0: ?Exam, 1: ?string}
+     */
+    private function examFor(array $row, ?Exam $defaultExam): array
+    {
+        $vacancy = $row['vacancy_reference'] !== '' ? $this->vacancy($row['vacancy_reference']) : null;
+
+        if ($row['vacancy_reference'] !== '' && ! $vacancy) {
+            return [null, "vacancy reference {$row['vacancy_reference']} does not exist"];
+        }
+
+        if ($row['test_id'] !== '') {
+            $exam = Exam::with('vacancy')->find((int) $row['test_id']);
+
+            return match (true) {
+                ! $exam => [null, "test_id {$row['test_id']} does not exist"],
+                $vacancy && $exam->vacancy_id !== $vacancy->id => [null, "test_id {$row['test_id']} is for {$exam->vacancy->reference}, not {$vacancy->reference}"],
+                default => [$exam, null],
+            };
+        }
+
+        if (! $vacancy) {
+            return $defaultExam ? [$defaultExam, null] : [null, 'no vacancy_reference or test_id, and no default test was chosen'];
+        }
+
+        $openTests = $vacancy->exams()->with('vacancy')->where('available_until', '>', now())->get();
+
+        return match ($openTests->count()) {
+            0 => [null, "vacancy {$vacancy->reference} has no CBT test that is still open; create one first"],
+            1 => [$openTests->first(), null],
+            default => [null, "vacancy {$vacancy->reference} has {$openTests->count()} open tests; put the test ID in the test_id column"],
+        };
+    }
+
+    private function vacancy(string $reference): ?Vacancy
+    {
+        $this->vacanciesByReference ??= Vacancy::all()->keyBy(fn (Vacancy $vacancy) => strtoupper($vacancy->reference));
+
+        return $this->vacanciesByReference->get($reference);
+    }
+
+    private function department(Vacancy $vacancy, ?string $department): string|false|null
+    {
+        if ($department === null || ! $vacancy->department_choices) {
+            return null;
+        }
+
+        $choices = collect($vacancy->department_choices);
+        $exact = $choices->first(fn (string $choice) => strcasecmp($choice, $department) === 0);
+        $byName = $choices->filter(fn (string $choice) => strcasecmp(Str::before($choice, ' ('), $department) === 0);
+
+        return $exact ?? ($byName->count() === 1 ? $byName->first() : false);
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
      * @return array<string, ?string>
      */
     private function personFields(array $row): array

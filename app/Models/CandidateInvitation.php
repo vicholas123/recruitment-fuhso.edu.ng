@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
     'type', 'vacancy_id', 'exam_id', 'application_id', 'invited_by',
-    'title', 'surname', 'first_name', 'other_names', 'email', 'phone', 'token_hash',
+    'title', 'surname', 'first_name', 'other_names', 'email', 'phone', 'department', 'token_hash',
 ])]
 #[Hidden(['token_hash'])]
 class CandidateInvitation extends Model
