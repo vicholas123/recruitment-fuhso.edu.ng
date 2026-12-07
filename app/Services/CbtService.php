@@ -4,11 +4,14 @@ namespace App\Services;
 
 use App\Enums\ApplicationStatus;
 use App\Enums\AttemptStatus;
+use App\Mail\CbtReminder;
 use App\Models\Application;
 use App\Models\Exam;
 use App\Models\ExamAttempt;
 use App\Models\QuestionOption;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 class CbtService
@@ -26,7 +29,13 @@ class CbtService
             throw new \LogicException('This candidate has already started the test.');
         }
 
-        $attempt->fill(['token_hash' => ExamAttempt::hashToken($token), 'invited_at' => now()])->save();
+        $attempt->fill([
+            'token_hash' => ExamAttempt::hashToken($token),
+            'token_encrypted' => $token,
+            'invited_at' => now(),
+            'opening_reminded_for' => null,
+            'closing_reminded_for' => null,
+        ])->save();
         $application->moveTo(ApplicationStatus::CbtInvited);
 
         return $token;
@@ -135,5 +144,72 @@ class CbtService
         $expired->each(fn (ExamAttempt $attempt) => $this->submit($attempt));
 
         return $expired->count();
+    }
+
+    public function sendReminders(): int
+    {
+        $attempts = ExamAttempt::with(['exam', 'application.vacancy'])
+            ->where('status', AttemptStatus::Invited)
+            ->whereHas('exam', fn ($query) => $query->where('is_active', true)
+                ->where('available_from', '<=', now()->addDay())
+                ->where('available_until', '>', now()))
+            ->get();
+
+        $sent = 0;
+
+        foreach ($attempts as $attempt) {
+            if ($attempt->application->status !== ApplicationStatus::CbtInvited) {
+                continue;
+            }
+
+            $exam = $attempt->exam;
+
+            if ($this->dueForOpeningReminder($attempt)) {
+                $attempt->forceFill(['opening_reminded_for' => $exam->available_from])->save();
+                $this->queueReminder($attempt, CbtReminder::OPENING);
+                $sent++;
+            } elseif ($this->dueForClosingReminder($attempt)) {
+                $attempt->forceFill(['closing_reminded_for' => $exam->available_until])->save();
+                $this->queueReminder($attempt, CbtReminder::CLOSING);
+                $sent++;
+            }
+        }
+
+        return $sent;
+    }
+
+    public function closingReminderTime(Exam $exam): Carbon
+    {
+        $latestFullStart = $exam->available_until->copy()->subMinutes($exam->duration_minutes);
+
+        return $latestFullStart->subHour()->max($exam->available_from);
+    }
+
+    private function dueForOpeningReminder(ExamAttempt $attempt): bool
+    {
+        $exam = $attempt->exam;
+        $remindAt = $exam->available_from->copy()->subDay();
+
+        return now()->between($remindAt, $exam->available_from)
+            && $attempt->invited_at?->lt($remindAt)
+            && ! $attempt->opening_reminded_for?->eq($exam->available_from);
+    }
+
+    private function dueForClosingReminder(ExamAttempt $attempt): bool
+    {
+        $exam = $attempt->exam;
+        $remindAt = $this->closingReminderTime($exam);
+
+        return now()->gte($remindAt)
+            && now()->lt($exam->available_until->copy()->subMinutes(10))
+            && $attempt->invited_at?->lte(now()->subHour())
+            && ! $attempt->closing_reminded_for?->eq($exam->available_until);
+    }
+
+    private function queueReminder(ExamAttempt $attempt, string $kind): void
+    {
+        $link = $attempt->token_encrypted ? route('cbt.welcome', $attempt->token_encrypted) : null;
+
+        Mail::to($attempt->application->email)->queue(new CbtReminder($attempt, $kind, $link));
     }
 }

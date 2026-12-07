@@ -5,12 +5,14 @@ namespace App\Models;
 use App\Enums\AttemptStatus;
 use Database\Factories\ExamAttemptFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['exam_id', 'application_id', 'token_hash', 'invited_at'])]
+#[Fillable(['exam_id', 'application_id', 'token_hash', 'token_encrypted', 'invited_at', 'opening_reminded_for', 'closing_reminded_for'])]
+#[Hidden(['token_hash', 'token_encrypted', 'device_hash'])]
 class ExamAttempt extends Model
 {
     /** @use HasFactory<ExamAttemptFactory> */
@@ -24,7 +26,10 @@ class ExamAttempt extends Model
         return [
             'status' => AttemptStatus::class,
             'question_order' => 'array',
+            'token_encrypted' => 'encrypted',
             'invited_at' => 'datetime',
+            'opening_reminded_for' => 'datetime',
+            'closing_reminded_for' => 'datetime',
             'started_at' => 'datetime',
             'ends_at' => 'datetime',
             'submitted_at' => 'datetime',
